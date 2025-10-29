@@ -6,6 +6,7 @@ I’ll keep it practical and opinionated.
 
 * **ADK API Server (FastAPI, packaged by ADK)** — this is the headless service your BFF will call. It exposes `/run` (once-shot) and `/run_sse` (streaming). ([Google GitHub][1])
 * You *can* use `adk web` for local debugging, but in prod you’ll use the API server only. ([Google GitHub][2])
+* Python 3.11.13 environment managed via `uv` (>=0.7.20) for dependencies and virtualenvs.
 
 # 2) Repo layout (monoservice)
 
@@ -13,8 +14,9 @@ I’ll keep it practical and opinionated.
 adk-agent/
 ├─ pyproject.toml
 ├─ README.md
-├─ .env.example            # GOOGLE_API_KEY=...
-├─ adk_app/
+├─ .env.local.example     # template for GOOGLE_API_KEY
+├─ .env.local            # gitignored; holds GOOGLE_API_KEY
+├─ app/
 │  ├─ __init__.py
 │  ├─ app.py               # builds the AdkApp (agents, runner, config)
 │  ├─ agents/
@@ -33,8 +35,8 @@ adk-agent/
 
 # 4) Define the agent (keep your prompts)
 
-* Take your **`BASE_SYSTEM_PROMPT`** from the uploaded script and put it into `adk_app/agents/chat_agent.py` as the agent’s system instruction.
-* In `adk_app/app.py`, build an **AdkApp** and register that agent as the default (e.g., `app_name="chat"`).
+* Take your **`BASE_SYSTEM_PROMPT`** from the uploaded script and put it into `app/agents/chat_agent.py` as the agent’s system instruction.
+* In `app/app.py`, build an **AdkApp** and register that agent as the default (e.g., `app_name="chat"`).
 * Start with **no tools** (pure chat); you can add tools later—ADK emits structured tool-call events automatically when configured. ([Google GitHub][4])
 
 > Conceptually: your “prompt + chat loop” becomes **Agent definition + Runner**. Your Next BFF calls the **runner** indirectly via the API server. ([Google GitHub][5])
@@ -55,7 +57,7 @@ adk-agent/
 
 # 7) Minimal flow you’ll implement
 
-1. **Start ADK**: `adk api_server adk_app` (from repo root). ([Google GitHub][1])
+1. **Start ADK**: `adk api_server app` (from repo root). ([Google GitHub][1])
 2. **Create a session** in your app (UUID); store it in Postgres; send that as `session_id` to ADK.
 3. **Send a message** from your BFF to `POST /run_sse` with `{app_name:"chat", user_id, session_id, new_message:{role:"user", parts:[{text:"…"}]}}`. Stream events back to the browser. ([Google GitHub][6])
 4. **Persist** user/assistant turns (optional) and token/latency metrics in Postgres.
@@ -68,5 +70,3 @@ adk-agent/
 # 9) Testing & smoke checks
 
 * ADK docs recommend hitting the **API Server** for automated tests before wiring the UI—great for CI. ([Google GitHub][1])
-
-

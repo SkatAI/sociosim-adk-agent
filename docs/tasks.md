@@ -1,12 +1,13 @@
 # Epic: Stand up an ADK-based headless chat service
 
-we are using uv as our python manager
+we are using uv (>=0.7.20) as our python manager
 
 ```
 adk-agent/
 ├─ pyproject.toml
 ├─ README.md
-├─ .env.local            # GOOGLE_API_KEY=...
+├─ .env.local.example     # template for local secrets
+├─ .env.local            # gitignored; holds GOOGLE_API_KEY
 ├─ app/
 │  ├─ __init__.py
 │  ├─ app.py               # builds the AdkApp (agents, runner, config)
@@ -29,7 +30,7 @@ adk-agent/
 
 * **T0.1 Create repo structure**
     The current folder is `adk-agent/`. the `app/` folder is the root of the ADK app.
-    The `./.env.local` file already contains the GOOGLE_API_KEY.
+    Prepare a local (gitignored) `./.env.local` by copying from `.env.local.example` and inserting the `GOOGLE_API_KEY`.
 
     The BASE_SYSTEM_PROMPT is in ./docs/prompts/main_agent_system_prompt.md
 
@@ -44,9 +45,10 @@ adk-agent/
   * **Actions:**
 
     * Add ADK and runtime deps in `pyproject.toml`.
-    * Document Python version; create a venv
+    * Document the project Python version (3.11.13) and `uv` workflow in the README, including `uv python pin 3.11`, `uv venv`, and the expected `uv` version (0.7.20 or newer).
+    * Provide the commands for installing dependencies (`uv pip install -e .` or `uv pip sync`) once the venv is active.
   * **Deliverables:** Locked deps; environment instructions in README.
-  * **Acceptance criteria:** `uv pip install -e .` (or equivalent) succeeds on a fresh machine.
+  * **Acceptance criteria:** A new machine following the README can create the venv and run `uv pip install -e .` successfully.
 
 ---
 
@@ -58,7 +60,7 @@ adk-agent/
 
   * **Actions:**
 
-    * Import `BASE_SYSTEM_PROMPT` content from your current Python file into `adk_app/agents/chat_agent.py` as the agent’s system instruction.
+    * Import `BASE_SYSTEM_PROMPT` content from your current Python file into `app/agents/chat_agent.py` as the agent’s system instruction.
   * **Deliverables:** `chat_agent.py` with clear docstring citing origin of the prompt.
   * **Acceptance criteria:** Prompt text matches the original (byte-for-byte where applicable).
 
@@ -84,7 +86,7 @@ adk-agent/
 
   * **Actions:**
 
-    * Add `scripts/dev.sh` (or .bat) to export env vars and start `adk api_server adk_app`.
+    * Add `scripts/dev.sh` (or .bat) to export env vars and start `adk api_server app`.
   * **Deliverables:** Script file + README instructions.
   * **Acceptance criteria:** Running the script starts a FastAPI server locally with `/run` and `/run_sse` visible.
 
@@ -216,10 +218,10 @@ The BFF is a Next.js app that is running in a separate repo.
 
   * **Actions:**
 
-    * Use env vars for `GOOGLE_API_KEY`; add `.env.example`.
-    * Add `.env` to `.gitignore`; document local vs. prod secret management.
-  * **Deliverables:** `.env.example`, README section.
-  * **Acceptance criteria:** No secrets in repo; devs can run locally with `.env`.
+    * Use env vars for `GOOGLE_API_KEY`; check in a `.env.local.example` template and instruct devs to copy it to `.env.local`.
+    * Keep `.env.local` out of version control (gitignored); document local vs. prod secret management.
+  * **Deliverables:** `.env.local.example`, README section.
+  * **Acceptance criteria:** No secrets in repo; devs can run locally after copying `.env.local.example` to `.env.local`.
 
 * **T7.2 Service exposure**
 
@@ -240,7 +242,7 @@ The BFF is a Next.js app that is running in a separate repo.
 
   * **Actions:**
 
-    * `scripts/dev.sh` to source `.env` and start `adk api_server adk_app`.
+    * `scripts/dev.sh` to source `.env.local` and start `adk api_server app`.
     * Document ports and sample curl commands for `/run` and `/run_sse`.
   * **Deliverables:** Script + README examples.
   * **Acceptance criteria:** New dev can get a streaming response locally with one command.
@@ -287,7 +289,7 @@ The BFF is a Next.js app that is running in a separate repo.
 
   * **Actions:**
 
-    * Create `adk_app/tools/` with placeholder doc on how to add a tool (inputs/outputs, auth).
+    * Create `app/tools/` with placeholder doc on how to add a tool (inputs/outputs, auth).
   * **Deliverables:** Skeleton file + docs.
   * **Acceptance criteria:** Adding a tool later won’t require reshaping the repo.
 
@@ -310,4 +312,3 @@ The BFF is a Next.js app that is running in a separate repo.
 * The repo is containerized and ready for a private deployment where only the BFF can call it.
 
 Want me to generate the actual README skeletons and checklist files (still no code), so your coding agent can copy-paste tasks directly into issues?
-
