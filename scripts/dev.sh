@@ -2,9 +2,23 @@
 
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$REPO_ROOT"
+
 if [[ -f ".env.local" ]]; then
-  # shellcheck disable=SC2046
-  export $(grep -v '^#' .env.local | xargs)
+  # shellcheck disable=SC1090
+  set -a
+  source ".env.local"
+  set +a
+else
+  echo "⚠️  .env.local not found. Create it from .env.local.example before running the server."
+  exit 1
 fi
 
-echo "Dev script placeholder. Replace with 'adk api_server app' when app is configured."
+if ! command -v uv >/dev/null 2>&1; then
+  echo "⚠️  uv not found in PATH. Install uv >= 0.7.20 before running."
+  exit 1
+fi
+
+echo "Starting ADK API server with app=app (Ctrl+C to stop)..."
+exec uv run adk api_server app

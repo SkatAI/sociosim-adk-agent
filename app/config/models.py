@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Any, Dict
 
 DEFAULT_MODEL_NAME = "gemini-2.5-flash-lite"
 
@@ -22,4 +23,29 @@ def get_default_model_config() -> ModelConfig:
     return ModelConfig()
 
 
-__all__ = ["ModelConfig", "DEFAULT_MODEL_NAME", "get_default_model_config"]
+def model_generation_kwargs(config: ModelConfig) -> Dict[str, Any]:
+    """Transform the model config into arguments for google.adk Agent."""
+    try:
+        from google.genai import types as genai_types
+    except ImportError:  # pragma: no cover - occurs if google-genai missing
+        return {
+            "temperature": config.temperature,
+            "top_p": config.top_p,
+            "top_k": config.top_k,
+        }
+
+    return {
+        "generate_content_config": genai_types.GenerateContentConfig(
+            temperature=config.temperature,
+            top_p=config.top_p,
+            top_k=config.top_k,
+        )
+    }
+
+
+__all__ = [
+    "ModelConfig",
+    "DEFAULT_MODEL_NAME",
+    "get_default_model_config",
+    "model_generation_kwargs",
+]
