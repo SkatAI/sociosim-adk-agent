@@ -9,7 +9,7 @@ from typing import Any, Optional
 from app.agents import ChatAgent
 from app.config.models import ModelConfig, get_default_model_config
 
-DEFAULT_APP_NAME = "socio-agent"
+DEFAULT_APP_NAME = "app"
 
 try:
     from google.adk.apps.app import App as AdkApp

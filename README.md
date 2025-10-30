@@ -32,6 +32,71 @@ Run the smoke or regression tests (once added) with:
 uv run pytest
 ```
 
+## How to Manually Test
+
+0. **Start the server**
+   ```bash
+   ./scripts/dev.sh
+   ```
+   Keep this terminal open; the server runs on `http://127.0.0.1:8000`.
+
+1. **Create (or reset) a session**
+
+```bash
+curl -X POST \
+  http://127.0.0.1:8000/apps/app/users/tester-1/sessions \
+  -H "Content-Type: application/json" \
+  -d '{"session_id": "session-123"}'
+```
+
+The response echoes the session payload. Reuse `session-123` for subsequent turns.
+
+2. **Send a batched turn via `/run`**
+
+```bash
+curl -X POST http://127.0.0.1:8000/run \
+  -H "Content-Type: application/json" \
+  -d '{
+    "app_name": "app",
+    "user_id": "tester-1",
+    "session_id": "session-123",
+    "new_message": {
+      "role": "user",
+      "parts": [
+        {"text": "Bonjour Oriane, comment utilises-tu l’IA pour tes études ?"}
+      ]
+    }
+  }'
+```
+
+You receive a JSON array of ADK events; the final item contains the assistant reply.
+
+3. **Stream a turn via `/run_sse`**
+   ```bash
+   curl -N --http1.1 http://127.0.0.1:8000/run_sse \
+     -H "Content-Type: application/json" \
+     -H "Accept: text/event-stream" \
+     -d '{
+       "app_name": "app",
+       "user_id": "tester-1",
+       "session_id": "session-123",
+       "new_message": {
+         "role": "user",
+         "parts": [
+           {"text": "Quel est ton film préféré ?. Reponds en une phrase. Arrete de dire Euh tout le temps ca devient enervant."}
+         ]
+       },
+       "streaming": false
+     }'
+   ```
+   `-N` keeps curl from buffering. You’ll see a stream of `event:` lines until `final_response`.
+
+4. **(Optional) Delete the session**
+   ```bash
+   curl -X DELETE \
+     http://127.0.0.1:8000/apps/app/users/tester-1/sessions/session-123
+   ```
+
 ## Documentation
 
 - Architectural context and task backlog: `docs/`

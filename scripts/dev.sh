@@ -20,5 +20,7 @@ if ! command -v uv >/dev/null 2>&1; then
   exit 1
 fi
 
-echo "Starting ADK API server with app=app (Ctrl+C to stop)..."
-exec uv run adk api_server app
+mkdir -p logs
+
+echo "Starting ADK API server with agents_dir='.' (Ctrl+C to stop)..."
+exec uv run adk api_server . 2>&1 | tee logs/dev.log

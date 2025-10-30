@@ -1,0 +1,57 @@
+/Users/alexis/work/Gustave-eiffel/adk-agent/.venv/lib/python3.11/site-packages/google/adk/cli/fast_api.py:130: UserWarning: [EXPERIMENTAL] InMemoryCredentialService: This feature is experimental and may change or be removed in future versions without notice. It may introduce breaking changes at any time.
+  credential_service = InMemoryCredentialService()
+/Users/alexis/work/Gustave-eiffel/adk-agent/.venv/lib/python3.11/site-packages/google/adk/auth/credential_service/in_memory_credential_service.py:33: UserWarning: [EXPERIMENTAL] BaseCredentialService: This feature is experimental and may change or be removed in future versions without notice. It may introduce breaking changes at any time.
+  super().__init__()
+INFO:     Started server process [97563]
+INFO:     Waiting for application startup.
+INFO:     Application startup complete.
+INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
+2025-10-30 09:38:11,278 - INFO - adk_web_server.py:602 - New session created: session-123
+INFO:     127.0.0.1:50879 - "POST /apps/app/users/tester-1/sessions HTTP/1.1" 200 OK
+INFO:     127.0.0.1:51656 - "POST /apps/app/users/tester-1/sessions HTTP/1.1" 409 Conflict
+2025-10-30 09:41:56,581 - INFO - envs.py:47 - Loaded .env file for app at /Users/alexis/work/.env
+2025-10-30 09:41:56,581 - INFO - envs.py:47 - Loaded .env file for app at /Users/alexis/work/.env
+/Users/alexis/work/Gustave-eiffel/adk-agent/app/app.py:55: UserWarning: [EXPERIMENTAL] App: This feature is experimental and may change or be removed in future versions without notice. It may introduce breaking changes at any time.
+  adk_app = AdkApp(name=app_name, root_agent=adk_agent)
+2025-10-30 09:41:56,592 - WARNING - runners.py:265 - App name mismatch detected. The runner is configured with app name "app", but the root agent was loaded from "/Users/alexis/work/Gustave-eiffel/adk-agent/.venv/lib/python3.11/site-packages/google/adk/agents", which implies app name "agents".
+2025-10-30 09:41:56,594 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 09:41:56,752 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 09:41:56,752 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 09:42:00,113 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 09:42:00,118 - INFO - google_llm.py:186 - Response received from the model.
+2025-10-30 09:42:00,122 - INFO - adk_web_server.py:1388 - Generated 1 events in agent run
+INFO:     127.0.0.1:51672 - "POST /run HTTP/1.1" 200 OK
+2025-10-30 09:52:26,746 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 09:52:26,847 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 09:52:26,848 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 09:52:28,939 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 09:52:28,941 - INFO - google_llm.py:186 - Response received from the model.
+2025-10-30 09:52:28,942 - INFO - adk_web_server.py:1388 - Generated 1 events in agent run
+INFO:     127.0.0.1:53990 - "POST /run HTTP/1.1" 200 OK
+2025-10-30 09:53:15,161 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 09:53:15,260 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 09:53:15,261 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 09:53:16,305 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 09:53:16,307 - INFO - google_llm.py:186 - Response received from the model.
+2025-10-30 09:53:16,308 - INFO - adk_web_server.py:1388 - Generated 1 events in agent run
+INFO:     127.0.0.1:54159 - "POST /run HTTP/1.1" 200 OK
+INFO:     127.0.0.1:55326 - "POST /run_sse HTTP/1.1" 404 Not Found
+INFO:     127.0.0.1:55426 - "POST /apps/app/users/tester-1/sessions HTTP/1.1" 409 Conflict
+INFO:     127.0.0.1:55550 - "POST /run_sse HTTP/1.1" 200 OK
+2025-10-30 09:58:29,879 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 09:58:29,976 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 09:58:29,976 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 09:58:31,898 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 09:58:31,900 - INFO - google_llm.py:186 - Response received from the model.
+INFO:     127.0.0.1:56634 - "POST /run_sse HTTP/1.1" 200 OK
+2025-10-30 10:00:25,437 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 10:00:25,541 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 10:00:25,541 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 10:00:26,415 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 10:00:26,417 - INFO - google_llm.py:186 - Response received from the model.
+INFO:     127.0.0.1:56971 - "POST /run_sse HTTP/1.1" 200 OK
+2025-10-30 10:01:04,987 - WARNING - _api_client.py:105 - Both GOOGLE_API_KEY and GEMINI_API_KEY are set. Using GOOGLE_API_KEY.
+2025-10-30 10:01:05,084 - INFO - google_llm.py:133 - Sending out request, model: gemini-2.5-flash-lite, backend: GoogleLLMVariant.GEMINI_API, stream: False
+2025-10-30 10:01:05,084 - INFO - models.py:6756 - AFC is enabled with max remote calls: 10.
+2025-10-30 10:01:05,947 - INFO - _client.py:1740 - HTTP Request: POST https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-lite:generateContent "HTTP/1.1 200 OK"
+2025-10-30 10:01:05,949 - INFO - google_llm.py:186 - Response received from the model.
