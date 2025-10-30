@@ -17,7 +17,10 @@ if TYPE_CHECKING:
     from app.config.models import ModelConfig
 
 BASE_SYSTEM_PROMPT_PATH: Final[Path] = (
-    Path(__file__).resolve().parents[2] / "docs" / "prompts" / "main_agent_system_prompt.md"
+    Path(__file__).resolve().parents[2]
+    / "docs"
+    / "prompts"
+    / "main_agent_system_prompt.md"
 )
 
 # Read the prompt lazily at import time to keep it byte-identical with the source document.

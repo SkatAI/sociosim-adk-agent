@@ -73,4 +73,11 @@ runtime = create_app()
 app = runtime.adk_app
 root_agent = runtime.adk_agent
 
-__all__ = ["AgentRuntime", "DEFAULT_APP_NAME", "app", "create_app", "root_agent", "runtime"]
+__all__ = [
+    "AgentRuntime",
+    "DEFAULT_APP_NAME",
+    "app",
+    "create_app",
+    "root_agent",
+    "runtime",
+]

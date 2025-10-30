@@ -48,7 +48,9 @@ async def test_runner_stream(monkeypatch: pytest.MonkeyPatch):
         session_id="session-xyz",
     )
 
-    async def fake_run_async(self, *, user_id, session_id, new_message, state_delta=None):
+    async def fake_run_async(
+        self, *, user_id, session_id, new_message, state_delta=None
+    ):
         assert user_id == "tester-1"
         assert session_id == session.id
         assert new_message.parts[0].text == "ping"
@@ -60,7 +62,9 @@ async def test_runner_stream(monkeypatch: pytest.MonkeyPatch):
             ),
         )
 
-    monkeypatch.setattr(runner, "run_async", fake_run_async.__get__(runner, type(runner)))
+    monkeypatch.setattr(
+        runner, "run_async", fake_run_async.__get__(runner, type(runner))
+    )
 
     events = []
     async for event in runner.run_async(

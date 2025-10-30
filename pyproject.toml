@@ -35,3 +35,6 @@ Issues = "https://github.com/your-org/adk-agent/issues"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+
+[tool.setuptools]
+packages = ["app"]
