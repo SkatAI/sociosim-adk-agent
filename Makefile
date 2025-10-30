@@ -1,13 +1,20 @@
-.PHONY: format lint test clean help test_manual_run
+.PHONY: format lint test test_live clean help test_manual_run check
 
 help:
 	@echo "Available commands:"
+	@echo ""
+	@echo "Code quality:"
 	@echo "  make format          - Format code with black"
 	@echo "  make lint            - Check code with ruff"
-	@echo "  make test            - Run pytest tests"
-	@echo "  make clean           - Remove cache and build artifacts"
 	@echo "  make check           - Run lint and test (CI mode)"
-	@echo "  make test_manual_run - Manual API testing (session create -> /run -> delete)"
+	@echo ""
+	@echo "Testing:"
+	@echo "  make test            - Run unit tests (SAFE - no API costs, ~0.1s)"
+	@echo "  make test_live       - Run unit + live validation tests (⚠️ COSTS MONEY if server running)"
+	@echo "  make test_manual_run - Manual API testing with curl (⚠️ COSTS MONEY)"
+	@echo ""
+	@echo "Maintenance:"
+	@echo "  make clean           - Remove cache and build artifacts"
 
 format:
 	@echo "Formatting code with black..."
@@ -18,7 +25,17 @@ lint:
 	uv run ruff check app tests
 
 test:
-	@echo "Running tests..."
+	@echo "Running unit tests (safe - no API costs)..."
+	@echo "⚠️  Live validation tests are SKIPPED to prevent accidental API costs"
+	SKIP_LIVE_TESTS=true uv run pytest
+
+test_live:
+	@echo "Running ALL tests including live validation (⚠️ WARNING: WILL INCUR COSTS IF SERVER IS RUNNING)"
+	@echo ""
+	@echo "Make sure the ADK server is NOT running unless you want to pay for API calls."
+	@echo "Server started with: ./scripts/dev.sh"
+	@echo ""
+	@read -p "Press Enter to continue (Ctrl+C to cancel)..." dummy
 	uv run pytest
 
 check: lint test

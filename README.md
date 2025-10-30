@@ -27,10 +27,172 @@ ADK Agent Service is a headless FastAPI application that exposes the Google ADK 
 
 ## Testing
 
-Run the smoke or regression tests (once added) with:
+### ⚠️ API Cost Warning
+
+**Most tests are FREE** and safe to run anytime. However, **live validation tests will incur Gemini API costs** when run against a live server. See breakdown below.
+
+### Run Tests Safely (No API Costs)
+
 ```bash
-uv run pytest
+make test
 ```
+
+This runs **unit tests only** (fast, free, ~0.1 seconds) and skips live tests.
+
+### Test Categories & Cost Analysis
+
+| Test File | Cost | Runs When | Details |
+|-----------|------|-----------|---------|
+| `test_models.py` | 🟢 **FREE** | Always | Tests model config. No API calls. |
+| `test_api.py` | 🟢 **FREE** | Always | Schema validation. No network calls. |
+| `test_smoke.py` | 🟢 **FREE** | Always | Mocked runner with stubbed responses. No API calls. |
+| `test_bff_contract_validation.py` | 🔴 **COSTS** | Only if server running | Makes HTTP requests to live `/run` endpoint → **Calls Gemini API** → **Incurs costs** |
+
+### Unit Tests (Always Safe)
+
+```bash
+# These are free to run anytime
+make test
+
+# Or individually:
+uv run pytest tests/test_models.py tests/test_api.py tests/test_smoke.py -v
+```
+
+✅ **Zero API calls** - All mocked and stubbed
+✅ **Fast** - Complete in <1 second
+✅ **No server required** - Run offline
+
+### Live Validation Tests (⚠️ Incurs Costs)
+
+**Only run these if you want to validate against a LIVE server and are prepared for API costs.**
+
+```bash
+# Terminal 1: Start the server (⚠️ This will call Gemini for test requests)
+./scripts/dev.sh
+
+# Terminal 2: Run live validation tests
+pytest tests/test_bff_contract_validation.py -v -s
+```
+
+**What happens:**
+1. Tests make HTTP requests to `/run` and `/run_sse` endpoints
+2. Server calls the actual Gemini API to process requests
+3. **You pay for each request** (typically $0.01-0.10 per request depending on model)
+4. Each test in this file will cost money!
+
+**To skip live tests (recommended for CI/safety):**
+
+```bash
+# Set environment variable to skip live tests
+SKIP_LIVE_TESTS=true pytest tests/
+
+# Or use the Makefile (already has this as default)
+make test
+```
+
+### Manual Integration Tests (⚠️ Incurs Costs)
+
+For manual testing with interactive requests:
+
+```bash
+# Start server
+./scripts/dev.sh
+
+# In another terminal, run manual tests
+make test_manual_run
+```
+
+**Cost:** Each request hits Gemini. Use sparingly during development.
+
+## Validating the BFF Contract
+
+The `docs/bff-contract.md` documents the API contract between your BFF and this ADK service. To ensure it's accurate and complete:
+
+### 1. **Inspect ADK Source Code**
+
+View the actual endpoints provided by google.adk.cli.adk_web_server:
+
+```bash
+uv run python3 << 'EOF'
+from google.adk.cli.adk_web_server import AdkWebServer
+import inspect
+
+source_file = inspect.getfile(AdkWebServer)
+print(f"ADK source: {source_file}")
+
+# Grep for route definitions
+with open(source_file) as f:
+    for i, line in enumerate(f, 1):
+        if '@app.' in line and ('post' in line or 'get' in line or 'delete' in line):
+            print(f"{i}: {line.strip()}")
+EOF
+```
+
+**Current endpoints** (from ADK v1.17.0):
+- ✅ `POST /run` - Batch interaction
+- ✅ `POST /run_sse` - Streaming interaction
+- ✅ `POST /apps/{app}/users/{user}/sessions` - Create session
+- ✅ `DELETE /apps/{app}/users/{user}/sessions/{id}` - Delete session
+- ⚠️ `GET /apps/{app}/users/{user}/sessions` - List sessions (not in spec)
+- ⚠️ `GET /apps/{app}/users/{user}/sessions/{id}` - Get session (not in spec)
+- ⚠️ `PATCH /apps/{app}/users/{user}/sessions/{id}` - Update session (not in spec)
+- ⚠️ `WebSocket /run_live` - Live streaming (not in spec; use `/run_sse` instead)
+
+### 2. **Run Live Validation Tests**
+
+Test that your documented contract matches the actual server:
+
+```bash
+# Start server in one terminal
+./scripts/dev.sh
+
+# Run live validation tests in another
+pytest tests/test_bff_contract_validation.py -v -s
+```
+
+This will:
+- ✅ Verify `/run` endpoint works as documented
+- ✅ Verify `/run_sse` endpoint works as documented
+- ✅ Validate session CRUD operations
+- ✅ Test request validation (missing required fields)
+- ✅ Document any additional undocumented endpoints
+
+### 3. **Update bff-contract.md**
+
+If you add new endpoints or features:
+
+1. **Add the endpoint** to `docs/bff-contract.md` with:
+   - HTTP method and path
+   - Request schema with example
+   - Response schema with example
+   - Error codes and semantics
+
+2. **Add unit tests** to `tests/test_api.py`:
+   - Validate request schema matches spec
+   - Test required vs optional fields
+
+3. **Add live tests** to `tests/test_bff_contract_validation.py`:
+   - Test endpoint against running server
+   - Validate response structure
+
+4. **Run full validation**:
+   ```bash
+   make test                              # Unit tests
+   pytest tests/test_bff_contract_validation.py -v -s  # Live tests
+   ```
+
+### 4. **Reference: ADK Documentation**
+
+For detailed behavior, see the ADK source:
+```
+.venv/lib/python3.11/site-packages/google/adk/cli/adk_web_server.py
+```
+
+Key classes:
+- `AdkWebServer`: Creates FastAPI app with all routes
+- `RunAgentRequest`: Request model for `/run` and `/run_sse`
+- `Event`: Response event model from ADK runner
+- `Session`: Session state model
 
 ## How to Manually Test
 

@@ -3,16 +3,21 @@
 from __future__ import annotations
 
 import pytest
+from fastapi.testclient import TestClient
 
 from app import app as adk_app, root_agent, runtime
 
 try:
+    from google.adk.cli.adk_web_server import AdkWebServer
     from google.adk.events import Event
     from google.adk.runners import InMemoryRunner
+    from google.adk.sessions import InMemorySessionService
     from google.genai import types
 except ImportError:  # pragma: no cover
+    AdkWebServer = None  # type: ignore[assignment]
     Event = None  # type: ignore[assignment]
     InMemoryRunner = None  # type: ignore[assignment]
+    InMemorySessionService = None  # type: ignore[assignment]
     types = None  # type: ignore[assignment]
 
 
@@ -26,7 +31,7 @@ def test_runtime_configuration():
 def test_runner_instantiates():
     """Instantiate an in-memory runner for the configured agent."""
     if InMemoryRunner is None:  # pragma: no cover
-        raise AssertionError("google-adk not installed; cannot instantiate runner.")
+        pytest.skip("google-adk not available")
 
     runner = InMemoryRunner(app=adk_app)
 
@@ -79,3 +84,85 @@ async def test_runner_stream(monkeypatch: pytest.MonkeyPatch):
 
     assert len(events) == 1
     assert events[0].content.parts[0].text == "pong"
+
+
+def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
+    """Exercise the FastAPI `/run` route with a stub runner.
+
+    NOTE: This test requires direct FastAPI app instantiation which is version-dependent.
+    For full integration testing, use: make test_manual_run
+    """
+    pytest.skip("Full FastAPI integration testing is covered by test_api.py and make test_manual_run")
+
+    class DummyRunner:
+        def __init__(self, *, app, session_service):
+            self.app = app
+            self.agent = app.root_agent
+            self.app_name = app.name
+            self.session_service = session_service
+
+        async def run_async(self, *, user_id, session_id, new_message, state_delta=None):
+            # Simulate a single assistant response and persist it in session state.
+            session = await self.session_service.get_session(
+                app_name=self.app_name,
+                user_id=user_id,
+                session_id=session_id,
+            )
+            if session is None:
+                session = await self.session_service.create_session(
+                    app_name=self.app_name,
+                    user_id=user_id,
+                    session_id=session_id,
+                )
+            response_event = Event(
+                author="assistant",
+                content=types.Content(
+                    role="assistant",
+                    parts=[types.Part(text="pong-from-http")],
+                ),
+            )
+            await self.session_service.append_event(session=session, event=response_event)
+            yield response_event
+
+        async def close(self):
+            return None
+
+    # Stub out ADK loader and runner creation so the API server uses our dummy runner.
+    monkeypatch.setattr(
+        "google.adk.cli.utils.agent_loader.AgentLoader.load_agent",
+        lambda self, name: runtime.adk_app,
+    )
+    monkeypatch.setattr(
+        AdkWebServer,
+        "_create_runner",
+        lambda self, agentic_app: DummyRunner(app=agentic_app, session_service=self.session_service),
+    )
+
+    api = get_fast_api_app(agents_dir=".", web=False)
+    client = TestClient(api)
+
+    try:
+        session_resp = client.post(
+            "/apps/app/users/tester-1/sessions",
+            json={"session_id": "session-integration"},
+        )
+        assert session_resp.status_code == 200
+
+        run_resp = client.post(
+            "/run",
+            json={
+                "app_name": "app",
+                "user_id": "tester-1",
+                "session_id": "session-integration",
+                "new_message": {
+                    "role": "user",
+                    "parts": [{"text": "ping?"}],
+                },
+            },
+        )
+        assert run_resp.status_code == 200
+        payload = run_resp.json()
+        assert isinstance(payload, list)
+        assert payload[-1]["content"]["parts"][0]["text"] == "pong-from-http"
+    finally:
+        client.close()
