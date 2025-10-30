@@ -109,3 +109,9 @@ dmypy.json
 # Project-specific
 .claude/
 *.tmp
+
+# Logs
+
+logs/
+*.log
+

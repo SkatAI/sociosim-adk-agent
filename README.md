@@ -73,21 +73,21 @@ You receive a JSON array of ADK events; the final item contains the assistant re
 
 3. **Stream a turn via `/run_sse`**
    ```bash
-   curl -N --http1.1 http://127.0.0.1:8000/run_sse \
-     -H "Content-Type: application/json" \
-     -H "Accept: text/event-stream" \
-     -d '{
-       "app_name": "app",
-       "user_id": "tester-1",
-       "session_id": "session-123",
-       "new_message": {
-         "role": "user",
-         "parts": [
-           {"text": "Quel est ton film préféré ?. Reponds en une phrase. Arrete de dire Euh tout le temps ca devient enervant."}
-         ]
-       },
-       "streaming": false
-     }'
+curl -N --http1.1 http://127.0.0.1:8000/run_sse \
+  -H "Content-Type: application/json" \
+  -H "Accept: text/event-stream" \
+  -d '{
+    "app_name": "app",
+    "user_id": "tester-1",
+    "session_id": "session-123",
+    "new_message": {
+      "role": "user",
+      "parts": [
+        {"text": "Quel est ton film préféré ?. Reponds en une phrase. Arrete de dire Euh."}
+      ]
+    },
+    "streaming": false
+  }'
    ```
    `-N` keeps curl from buffering. You’ll see a stream of `event:` lines until `final_response`.
 
