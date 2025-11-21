@@ -1,7 +1,3 @@
-Awesome—let’s set up a clean, **ADK-only Python repo** that you can run headlessly (no CopilotKit), expose **`/run`** and **`/run_sse`**, and keep your current React/Next UI talking to it via your BFF.
-
-I’ll keep it practical and opinionated.
-
 # 1) What you’ll run
 
 * **ADK API Server (FastAPI, packaged by ADK)** — this is the headless service your BFF will call. It exposes `/run` (once-shot) and `/run_sse` (streaming). ([Google GitHub][1])
