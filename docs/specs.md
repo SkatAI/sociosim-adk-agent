@@ -66,3 +66,86 @@ adk-agent/
 # 9) Testing & smoke checks
 
 * ADK docs recommend hitting the **API Server** for automated tests before wiring the UI—great for CI. ([Google GitHub][1])
+
+# 10) Deployment Configuration
+
+## CORS for BFF Integration
+
+The ADK service supports CORS configuration for cross-origin requests from your Next.js BFF:
+
+- **Development**: Set `BFF_ORIGINS=http://localhost:3000` in `.env.local` and run `python scripts/run_with_cors.py`
+- **Production**: Use a reverse proxy (nginx, Cloudflare) instead of application-level CORS
+- **No BFF**: If BFF is on the same origin or behind a reverse proxy, CORS is not needed—use the standard `./scripts/dev.sh`
+
+See [bff-integration-guide.md](./bff-integration-guide.md) for complete CORS setup and troubleshooting.
+
+## Environment Variables
+
+All configurable settings are in `.env.local.example`:
+
+| Variable | Purpose | Example |
+|----------|---------|---------|
+| `GOOGLE_API_KEY` | Gemini API credentials | (get from Google Cloud) |
+| `BFF_ORIGINS` | CORS allowed origins | `http://localhost:3000,https://example.com` |
+| `ADK_HOST` | Server binding address | `0.0.0.0` (for Docker), `127.0.0.1` (local) |
+| `ADK_PORT` | Server port | `8000` |
+| `ENVIRONMENT` | Deployment stage | `development`, `staging`, `production` |
+
+## Containerization
+
+The ADK service is designed to run in Docker. Example `Dockerfile`:
+
+```dockerfile
+FROM python:3.11-slim
+
+WORKDIR /app
+
+# Install uv
+COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+
+# Copy project files
+COPY pyproject.toml uv.lock ./
+COPY app/ ./app/
+COPY scripts/ ./scripts/
+
+# Install dependencies
+RUN uv sync --frozen
+
+# Create non-root user
+RUN useradd -m appuser && chown -R appuser:appuser /app
+USER appuser
+
+# Expose API port
+EXPOSE 8000
+
+# Run with CORS enabled
+CMD ["python", "scripts/run_with_cors.py"]
+```
+
+Deploy with:
+
+```bash
+docker build -t adk-agent .
+docker run -p 8000:8000 \
+  -e GOOGLE_API_KEY=$GOOGLE_API_KEY \
+  -e BFF_ORIGINS=https://yourbff.example.com \
+  -e ADK_HOST=0.0.0.0 \
+  adk-agent
+```
+
+## Service Integration
+
+When deploying with your BFF:
+
+1. **Start ADK service first** (has no external dependencies except Gemini API)
+2. **Configure BFF** to call ADK at the service's internal URL (e.g., `http://adk-service:8000` in Kubernetes)
+3. **Use reverse proxy** (Kong, Cloudflare, AWS ALB) to handle CORS between browser and BFF
+4. **Monitor sessions**: ADK uses in-memory sessions by default (ephemeral). For production, consider persistence options
+
+## Scaling Considerations
+
+- **Stateless**: The ADK service itself is stateless (sessions managed in-memory by default)
+- **Rate limiting**: Implement rate limiting at the BFF layer (per user, per session)
+- **Token costs**: Monitor Gemini API usage (each request costs money)
+- **Timeouts**: Set client-side timeouts to 60+ seconds (model inference can be slow)
+- **Caching**: Cache session metadata in Supabase; consider caching common agent responses

@@ -25,6 +25,39 @@ ADK Agent Service is a headless FastAPI application that exposes the Google ADK 
    ./scripts/dev.sh
    ```
 
+## BFF Integration
+
+To use this ADK service with your Next.js BFF, see [docs/bff-integration-guide.md](docs/bff-integration-guide.md) for:
+- API endpoint documentation
+- TypeScript client examples
+- Next.js API route examples
+- Session management patterns
+- Error handling best practices
+
+### CORS Configuration for BFF
+
+If your BFF runs on a different origin (e.g., `localhost:3000`), you need to enable CORS:
+
+1. **Set the BFF origin in `.env.local`:**
+   ```bash
+   BFF_ORIGINS=http://localhost:3000
+   # For multiple origins, comma-separate them:
+   # BFF_ORIGINS=http://localhost:3000,https://example.com
+   ```
+
+2. **Run the ADK service with CORS support:**
+   ```bash
+   # Option A: Use the CORS-enabled runner (recommended for development)
+   python scripts/run_with_cors.py
+
+   # Option B: Use standard runner (if BFF on same origin or behind reverse proxy)
+   ./scripts/dev.sh
+   ```
+
+3. **For production**, use a reverse proxy (nginx, Cloudflare) instead of configuring CORS in the application.
+
+**Note:** Without CORS configuration, requests from a different origin will fail with a browser CORS error. See the integration guide for troubleshooting.
+
 ## Testing
 
 ### ⚠️ API Cost Warning
