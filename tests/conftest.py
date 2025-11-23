@@ -9,14 +9,16 @@ try:
     from google.adk.events import Event
     from google.adk.runners import InMemoryRunner
     from google.genai import types
+    from google.adk.cli.adk_web_server import get_fast_api_app
 except ImportError as e:  # pragma: no cover
     AdkWebServer = None  # type: ignore[assignment]
     Event = None  # type: ignore[assignment]
     InMemoryRunner = None  # type: ignore[assignment]
     types = None  # type: ignore[assignment]
+    get_fast_api_app = None  # type: ignore[assignment]
     _import_error = str(e)
 
-from app import app as adk_app, runtime
+from app import runtime
 
 
 class MockRunner:

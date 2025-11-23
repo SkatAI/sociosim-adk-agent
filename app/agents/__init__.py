@@ -1,5 +1,17 @@
 """Agent definitions live here."""
 
-from .chat_agent import BASE_SYSTEM_PROMPT, BASE_SYSTEM_PROMPT_PATH, ChatAgent
+from .chat_agent import (
+    ChatAgent,
+    PERSONA_CONFIG_PATH,
+    PROMPTS_DIR,
+    PersonaSpec,
+    load_persona_registry,
+)
 
-__all__ = ["ChatAgent", "BASE_SYSTEM_PROMPT", "BASE_SYSTEM_PROMPT_PATH"]
+__all__ = [
+    "ChatAgent",
+    "PERSONA_CONFIG_PATH",
+    "PROMPTS_DIR",
+    "PersonaSpec",
+    "load_persona_registry",
+]

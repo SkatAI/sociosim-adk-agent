@@ -7,9 +7,6 @@ For full integration testing with a running server, use: make test_manual_run
 
 from __future__ import annotations
 
-from typing import Any
-
-
 # ============================================================================
 # Request Schema Validation Tests (from bff-contract.md)
 # ============================================================================
@@ -24,6 +21,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "oriane",
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Bonjour Oriane..."}],
@@ -34,6 +32,7 @@ class TestRunEndpointRequest:
         assert request["app_name"] == "app"
         assert "user_id" in request
         assert "session_id" in request
+        assert request["agent_name"] in ["oriane", "theo", "jade"]
         assert "new_message" in request
 
         # Spec requires new_message to have role and parts
@@ -48,6 +47,7 @@ class TestRunEndpointRequest:
             # Missing: app_name
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "oriane",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "app_name" not in request
@@ -58,6 +58,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             # Missing: user_id
             "session_id": "session-123",
+            "agent_name": "oriane",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "user_id" not in request
@@ -68,9 +69,21 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             # Missing: session_id
+            "agent_name": "oriane",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "session_id" not in request
+
+    def test_run_request_agent_name_required(self):
+        """Spec requires agent_name field."""
+        request = {
+            "app_name": "app",
+            "user_id": "tester-1",
+            "session_id": "session-123",
+            # Missing: agent_name
+            "new_message": {"role": "user", "parts": [{"text": "hi"}]},
+        }
+        assert "agent_name" not in request
 
     def test_run_request_new_message_required(self):
         """Spec requires new_message field."""
@@ -78,6 +91,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "oriane",
             # Missing: new_message
         }
         assert "new_message" not in request
@@ -88,6 +102,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "oriane",
             "new_message": {
                 # Missing: role
                 "parts": [{"text": "hi"}],
@@ -101,6 +116,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "oriane",
             "new_message": {
                 "role": "user",
                 # Missing: parts
@@ -118,6 +134,7 @@ class TestRunSSEEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
+            "agent_name": "theo",
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Quel est ton film préféré?"}],

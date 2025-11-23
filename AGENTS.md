@@ -37,3 +37,10 @@
 
 - Never commit real credentials. `.env.local` stays gitignored; rotate `GOOGLE_API_KEY` through your secrets manager for shared environments.
 - Review `docs/tasks.md` T7 before exposing new endpoints or integrating with Supabase. Merge security-sensitive changes only after a second review.
+
+## Multi-persona notes
+
+- Implemented: `app/agents/chat_agent.py` reads personas from `docs/personas.yaml` (no code change needed to add a new persona). Current entries: Oriane (`main_agent_system_prompt.md`), Théo (`theo_agent_system_prompt.md`), and Jade (`jade_agent_system_prompt.md`). Prompts are read lazily and cached.
+- BFF must include `agent_name` (`oriane` default, `theo`, or `jade`) when creating sessions and when calling `/run`/`/run_sse`. The value is stored in ADK session state; unknown names raise a client error upstream.
+- ADK service remains stateless beyond in-memory session state. Database persistence and session bookkeeping stay in the BFF.
+- Tests/docs updated to reflect the required `agent_name` field. Run `uv run pytest` after changes. For manual verification, hit `/run` once per persona and confirm the voice matches the prompt.

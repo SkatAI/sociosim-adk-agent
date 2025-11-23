@@ -20,12 +20,53 @@ except ImportError:  # pragma: no cover
     InMemorySessionService = None  # type: ignore[assignment]
     types = None  # type: ignore[assignment]
 
+try:
+    from google.adk.cli.adk_web_server import get_fast_api_app
+except ImportError:  # pragma: no cover
+    get_fast_api_app = None  # type: ignore[assignment]
+
 
 def test_runtime_configuration():
     """Ensure the ADK app and agent load with expected metadata."""
     assert adk_app.name == runtime.app_name == "app"
-    assert root_agent.name == "oriane_interview_agent"
-    assert "Simulation d'entretien sociologique" in root_agent.instruction
+    assert root_agent.name == "interview_agent"
+
+    class DummyContext:
+        session_state = {}
+
+    instruction = root_agent.instruction(DummyContext())
+    assert "Simulation d'entretien sociologique" in instruction
+
+
+def test_persona_switch_to_theo():
+    """Selecting Théo should swap the instruction to the Théo prompt."""
+
+    class DummyContext:
+        session_state = {"agent_name": "theo"}
+
+    instruction = root_agent.instruction(DummyContext())
+    assert "Persona Théo" in instruction
+
+
+def test_unknown_persona_falls_back_to_default():
+    """Unknown persona names should fall back to the default (Oriane) instead of erroring."""
+
+    class DummyContext:
+        agent_name = "interview_agent"  # matches root agent name ADK may inject
+
+    instruction = root_agent.instruction(DummyContext())
+    assert "Simulation d'entretien sociologique - Persona Oriane" in instruction
+
+
+def test_agent_name_attr_skipped_in_favor_of_session_state():
+    """Root agent name on context should be ignored so session_state persona is used."""
+
+    class DummyContext:
+        agent_name = "interview_agent"
+        session_state = {"agent_name": "theo"}
+
+    instruction = root_agent.instruction(DummyContext())
+    assert "Persona Théo" in instruction
 
 
 def test_runner_instantiates():
@@ -92,7 +133,9 @@ def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
     NOTE: This test requires direct FastAPI app instantiation which is version-dependent.
     For full integration testing, use: make test_manual_run
     """
-    pytest.skip("Full FastAPI integration testing is covered by test_api.py and make test_manual_run")
+    pytest.skip(
+        "Full FastAPI integration testing is covered by test_api.py and make test_manual_run"
+    )
 
     class DummyRunner:
         def __init__(self, *, app, session_service):
@@ -101,7 +144,9 @@ def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
             self.app_name = app.name
             self.session_service = session_service
 
-        async def run_async(self, *, user_id, session_id, new_message, state_delta=None):
+        async def run_async(
+            self, *, user_id, session_id, new_message, state_delta=None
+        ):
             # Simulate a single assistant response and persist it in session state.
             session = await self.session_service.get_session(
                 app_name=self.app_name,
@@ -121,7 +166,9 @@ def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
                     parts=[types.Part(text="pong-from-http")],
                 ),
             )
-            await self.session_service.append_event(session=session, event=response_event)
+            await self.session_service.append_event(
+                session=session, event=response_event
+            )
             yield response_event
 
         async def close(self):
@@ -135,7 +182,9 @@ def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
     monkeypatch.setattr(
         AdkWebServer,
         "_create_runner",
-        lambda self, agentic_app: DummyRunner(app=agentic_app, session_service=self.session_service),
+        lambda self, agentic_app: DummyRunner(
+            app=agentic_app, session_service=self.session_service
+        ),
     )
 
     api = get_fast_api_app(agents_dir=".", web=False)

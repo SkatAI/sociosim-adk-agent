@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import os
-from typing import Optional
 
 
 def get_cors_config() -> dict | None:
@@ -51,7 +50,6 @@ def apply_cors_middleware(adk_app: any) -> None:
     if cors_config is None:
         return  # CORS not configured
 
-    # Import CORSMiddleware dynamically to avoid hard dependency
     try:
         from fastapi.middleware.cors import CORSMiddleware
     except ImportError:
@@ -59,10 +57,19 @@ def apply_cors_middleware(adk_app: any) -> None:
             "fastapi is required for CORS support. Install with: pip install fastapi"
         )
 
-    # The adk_app object wraps a FastAPI app, but we need to access the underlying
-    # FastAPI app. The ADK framework stores this as .app or similar.
-    # For now, document that this should be called during ADK server setup.
-    # This is typically handled by a custom middleware hook or startup hook.
+    fastapi_app = getattr(adk_app, "app", None)
+    if fastapi_app is None:
+        raise AttributeError(
+            "ADK app does not expose an underlying FastAPI app at .app; cannot apply CORS."
+        )
+
+    fastapi_app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cors_config["allow_origins"],
+        allow_credentials=cors_config["allow_credentials"],
+        allow_methods=cors_config["allow_methods"],
+        allow_headers=cors_config["allow_headers"],
+    )
 
 
 __all__ = ["get_cors_config", "apply_cors_middleware"]

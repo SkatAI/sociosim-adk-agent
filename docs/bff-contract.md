@@ -10,7 +10,10 @@ This document defines how the Next.js BFF interacts with the ADK API server expo
     ```json
     {
       "session_id": "client-session-123",
-      "state": {"context": "optional initial state"},
+      "state": {
+        "context": "optional initial state",
+        "agent_name": "oriane"
+      },
       "events": []
     }
     ```
@@ -23,6 +26,7 @@ This document defines how the Next.js BFF interacts with the ADK API server expo
       "app_name": "app",
       "user_id": "tester-1",
       "session_id": "session-123",
+      "agent_name": "theo",
       "new_message": {
         "role": "user",
         "parts": [{"text": "Bonjour Oriane..."}]
@@ -39,6 +43,7 @@ This document defines how the Next.js BFF interacts with the ADK API server expo
 ## Request Construction Notes
 
 - Always pass `app_name="app"` (matching `app/app.py`).
+- Supply `agent_name` for every session/run; supported values: `oriane` (default if omitted), `theo`, `jade`. The chosen persona is stored in ADK session state and must stay constant for the session.
 - Map your chat ID to `session_id`; store it in Supabase for continuity.
 - Include a UUID or platform user ID in `user_id` for analytics/quotas.
 - `new_message.parts` accepts multimodal payloads; initially supply text-only parts.
@@ -69,4 +74,3 @@ This document defines how the Next.js BFF interacts with the ADK API server expo
 
 - Use `event.id` to fetch traces via `/debug/trace/{event_id}` when debugging.
 - Capture latency per request (server response time for `/run`, stream duration for `/run_sse`).
-

@@ -9,7 +9,6 @@ and behaviors match the actual implementation. Run this with:
 
 from __future__ import annotations
 
-import json
 import os
 
 import pytest
@@ -40,9 +39,7 @@ class TestBFFContractValidation:
     def check_server(self):
         """Skip all tests if server is not running."""
         if not check_server_alive():
-            pytest.skip(
-                "ADK server not running. Start with: ./scripts/dev.sh"
-            )
+            pytest.skip("ADK server not running. Start with: ./scripts/dev.sh")
 
     def test_run_endpoint_exists(self):
         """Validate POST /run endpoint exists per bff-contract.md."""
@@ -62,8 +59,10 @@ class TestBFFContractValidation:
             json={"session_id": payload["session_id"]},
             timeout=5,
         )
-        assert session_resp.status_code in [200, 409], \
-            f"Session creation failed: {session_resp.text}"
+        assert session_resp.status_code in [
+            200,
+            409,
+        ], f"Session creation failed: {session_resp.text}"
 
         # Now test /run endpoint
         run_resp = requests.post(
@@ -72,13 +71,15 @@ class TestBFFContractValidation:
             timeout=30,
         )
 
-        assert run_resp.status_code == 200, \
-            f"/run endpoint failed: {run_resp.status_code} {run_resp.text}"
+        assert (
+            run_resp.status_code == 200
+        ), f"/run endpoint failed: {run_resp.status_code} {run_resp.text}"
 
         # Validate response is array of events
         response = run_resp.json()
-        assert isinstance(response, list), \
-            f"Response should be array, got {type(response)}"
+        assert isinstance(
+            response, list
+        ), f"Response should be array, got {type(response)}"
         assert len(response) > 0, "Response should contain at least one event"
 
         # Validate event structure
@@ -114,12 +115,14 @@ class TestBFFContractValidation:
             stream=True,
         )
 
-        assert sse_resp.status_code == 200, \
-            f"/run_sse endpoint failed: {sse_resp.status_code}"
+        assert (
+            sse_resp.status_code == 200
+        ), f"/run_sse endpoint failed: {sse_resp.status_code}"
 
         # Validate SSE response format
-        assert "text/event-stream" in sse_resp.headers.get("content-type", ""), \
-            f"Response should be SSE format, got {sse_resp.headers.get('content-type')}"
+        assert "text/event-stream" in sse_resp.headers.get(
+            "content-type", ""
+        ), f"Response should be SSE format, got {sse_resp.headers.get('content-type')}"
 
     def test_session_creation_endpoint(self):
         """Validate POST /apps/{app}/users/{user}/sessions per bff-contract.md."""
@@ -131,15 +134,18 @@ class TestBFFContractValidation:
             timeout=5,
         )
 
-        assert resp.status_code in [200, 409], \
-            f"Session creation failed: {resp.status_code} {resp.text}"
+        assert resp.status_code in [
+            200,
+            409,
+        ], f"Session creation failed: {resp.status_code} {resp.text}"
 
         # Per spec: Response should be session payload with id/session_id
         # Note: Actual ADK server response does NOT include app_name or user_id
         if resp.status_code == 200:
             session = resp.json()
-            assert "id" in session or "session_id" in session, \
-                "Session response missing id/session_id"
+            assert (
+                "id" in session or "session_id" in session
+            ), "Session response missing id/session_id"
             # Note: app_name and user_id are not actually returned by ADK server
 
     def test_session_deletion_endpoint(self):
@@ -160,8 +166,10 @@ class TestBFFContractValidation:
             timeout=5,
         )
 
-        assert delete_resp.status_code in [200, 204], \
-            f"Session deletion failed: {delete_resp.status_code}"
+        assert delete_resp.status_code in [
+            200,
+            204,
+        ], f"Session deletion failed: {delete_resp.status_code}"
 
     def test_run_request_validation_app_name_required(self):
         """Validate /run rejects missing app_name per spec."""
@@ -178,8 +186,10 @@ class TestBFFContractValidation:
             timeout=5,
         )
 
-        assert resp.status_code in [400, 422], \
-            f"Should reject missing app_name, got {resp.status_code}"
+        assert resp.status_code in [
+            400,
+            422,
+        ], f"Should reject missing app_name, got {resp.status_code}"
 
     def test_run_request_validation_message_parts_required(self):
         """Validate /run rejects malformed message per spec."""
@@ -211,8 +221,11 @@ class TestBFFContractValidation:
 
         # Note: ADK server returns 500 (unhandled exception) for missing parts
         # rather than 400/422. Still rejects the invalid request.
-        assert resp.status_code in [400, 422, 500], \
-            f"Should reject missing parts, got {resp.status_code}"
+        assert resp.status_code in [
+            400,
+            422,
+            500,
+        ], f"Should reject missing parts, got {resp.status_code}"
 
     def test_endpoint_paths_match_spec(self):
         """Validate endpoint paths match documented spec."""
@@ -226,7 +239,7 @@ class TestBFFContractValidation:
 
         # Note: We can't easily introspect FastAPI routes from outside
         # But we can verify each one works
-        print(f"\nValidated endpoints:")
+        print("\nValidated endpoints:")
         for path in expected_paths:
             print(f"  ✓ {path}")
 

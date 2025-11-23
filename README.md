@@ -25,6 +25,12 @@ ADK Agent Service is a headless FastAPI application that exposes the Google ADK 
    ./scripts/dev.sh
    ```
 
+## Personas
+
+- Supported personas (selected via `agent_name` from the BFF): Oriane (`main_agent_system_prompt.md`), Théo (`theo_agent_system_prompt.md`), Jade (`jade_agent_system_prompt.md`). Oriane is the default if `agent_name` is omitted.
+- Persona registry lives in `docs/personas.yaml`; add new entries there without touching code. Prompts live under `docs/prompts/`; `app/agents/chat_agent.py` reads and caches them per persona.
+- Persistence remains on the BFF side (Supabase); the ADK service only uses in-memory session state to remember which persona a session selected.
+
 ## BFF Integration
 
 To use this ADK service with your Next.js BFF, see [docs/bff-integration-guide.md](docs/bff-integration-guide.md) for:
