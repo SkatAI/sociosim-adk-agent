@@ -1,4 +1,7 @@
-.PHONY: format lint test test_live clean help test_manual_run check
+.PHONY: format lint test test_live clean help test_manual_run check docker-build docker-run docker-up docker-down docker-logs
+
+IMAGE_NAME ?= adk-agent
+IMAGE_TAG ?= local
 
 help:
 	@echo "Available commands:"
@@ -12,6 +15,13 @@ help:
 	@echo "  make test            - Run unit tests (SAFE - no API costs, ~0.1s)"
 	@echo "  make test_live       - Run unit + live validation tests (⚠️ COSTS MONEY if server running)"
 	@echo "  make test_manual_run - Manual API testing with curl (⚠️ COSTS MONEY)"
+	@echo ""
+	@echo "Containers:"
+	@echo "  make docker-build    - Build Docker image ($(IMAGE_NAME):$(IMAGE_TAG))"
+	@echo "  make docker-run      - Run image locally with .env.local"
+	@echo "  make docker-up       - Start docker compose stack (builds if needed)"
+	@echo "  make docker-down     - Stop docker compose stack"
+	@echo "  make docker-logs     - Tail docker compose logs"
 	@echo ""
 	@echo "Maintenance:"
 	@echo "  make clean           - Remove cache and build artifacts"
@@ -70,3 +80,23 @@ test_manual_run:
 		-H "Content-Type: application/json" 2>/dev/null | jq . || echo "Failed to delete session"
 	@echo ""
 	@echo "Manual testing complete!"
+
+docker-build:
+	@echo "Building Docker image $(IMAGE_NAME):$(IMAGE_TAG)..."
+	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
+
+docker-run:
+	@echo "Running $(IMAGE_NAME):$(IMAGE_TAG) with .env.local..."
+	docker run --rm -p 8000:8000 --env-file .env.local $(IMAGE_NAME):$(IMAGE_TAG)
+
+docker-up:
+	@echo "Starting docker compose stack..."
+	docker compose up --build -d
+
+docker-down:
+	@echo "Stopping docker compose stack..."
+	docker compose down
+
+docker-logs:
+	@echo "Tailing docker compose logs (Ctrl+C to stop)..."
+	docker compose logs -f adk-agent
