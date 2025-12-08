@@ -15,7 +15,7 @@ RUN apt-get update && \
 RUN python -m venv /opt/venv
 
 # Install application dependencies
-COPY pyproject.toml uv.lock README.md ./ 
+COPY pyproject.toml uv.lock README.md ./
 COPY app ./app
 COPY docs ./docs
 COPY scripts ./scripts
@@ -26,7 +26,7 @@ RUN pip install --upgrade pip && \
 EXPOSE 8000
 
 # Healthcheck: use built-in list-apps endpoint
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+HEALTHCHECK --interval=120s --timeout=5s --start-period=10s --retries=3 \
   CMD curl -f http://127.0.0.1:8000/list-apps || exit 1
 
 # Default runtime configuration; can be overridden via env
