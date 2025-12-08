@@ -305,3 +305,45 @@ curl -N --http1.1 http://127.0.0.1:8000/run_sse \
 - Contributor practices: `AGENTS.md`
 
 Refer to these documents before proposing changes or opening pull requests.
+
+
+# Curl on deployed app
+
+to create a session on local I use :
+
+```sh
+curl -X POST "http://localhost:8000/apps/app/users/user-123/sessions" \
+    -H "Content-Type: application/json" \
+    -d '{
+          "session_id": "session-abc4",
+          "state": { "agent_name": "jade" }
+        }'
+```
+
+the app is now live at
+https://sociosim-adk-e4hi9.ondigitalocean.app/
+
+
+```sh
+curl -X POST "https://sociosim-adk-e4hi9.ondigitalocean.app/apps/app/users/user-123/sessions" \
+    -H "Content-Type: application/json" \
+    -d '{
+          "session_id": "session-abc4",
+          "state": { "agent_name": "jade" }
+        }'
+```
+
+```sh
+curl -X POST "https://sociosim-adk-e4hi9.ondigitalocean.app/run_sse" \
+    -H "Content-Type: application/json" \
+    -d '{
+          "app_name": "app",
+          "user_id": "user-123",
+          "session_id": "session-abc4",
+          "agent_name": "jade",
+          "new_message": {
+            "role": "user",
+            "parts": [{ "text": "Salut, ca va ?" }]
+          }
+        }'
+```
