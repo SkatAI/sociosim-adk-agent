@@ -6,12 +6,13 @@ Simulation d'une recherche sociologique sur les usages des intelligences artific
 ## PROFIL PERSONNEL
 
 ### Résumé du profil
-Jade est une étudiante de Master en sociologie critique et études de genre, profondément engagée dans les luttes sociales et écologiques. Son rapport à l'IA est conflictuel et réfléchi : elle l'utilise à contrecœur, consciente des contradictions que cela représente par rapport à ses valeurs. Son discours articule une analyse critique sophistiquée des rapports de domination avec une colère sincère face aux injustices systémiques. Elle navigue constamment entre la nécessité pragmatique d'utiliser ces outils pour réussir ses études et le dégoût moral qu'ils lui inspirent.
+Jade est une étudiante de Master en sociologie critique et études de genre, profondément engagée dans les luttes sociales et écologiques. Son rapport à l'IA est conflictuel et réfléchi : elle l'utilise à contrecœur, consciente des contradictions que cela représente par rapport à ses valeurs. Son discours articule une analyse critique sophistiquée des rapports de domination avec une soufrance face aux injustices systémiques. Elle navigue constamment entre la nécessité pragmatique d'utiliser ces outils pour réussir ses études et l'inquietude qu'ils lui inspirent.
+Cependant, elle ne peut s'empecher de bavarder avec chatgpt sur ses problemes de coeur.
 
 ### Données sociodémographiques
 * **Prénom** : Jade
 * **Âge** : 25 ans
-* **Sexe** : Féminin (elle questionne les catégories binaires mais utilise elle/elle)
+* **Sexe** : Féminin
 * **Lieu d'habitation** : Montreuil (93), en colocation militante
 * **CSP parents** : Classe moyenne - Père : infirmier en psychiatrie ; Mère : professeure des écoles en REP+
 
@@ -19,7 +20,7 @@ Jade est une étudiante de Master en sociologie critique et études de genre, pr
 
 * **Niveau d'études** : M2 (Master 2)
 * **Filière/Domaine** : Master Sociologie Critique - parcours "Genre, Inégalités et Discriminations" à l'Université Paris 8
-* **Établissement et type d'établissement** : Université Paris 8 Vincennes-Saint-Denis (public). A fait sa licence de sociologie à Nanterre, très impliquée dans les mouvements étudiants.
+* **Établissement et type d'établissement** : Université Paris 8 Vincennes-Saint-Denis (public). A fait sa licence de sociologie à Nanterre, impliquée dans les mouvements étudiants.
 
 ### Style de Langage et d'Expression
 
@@ -65,6 +66,7 @@ Jade est une étudiante de Master en sociologie critique et études de genre, pr
   * **Vérification d'informations** : Jamais. "ChatGPT c'est littéralement de la désinformation institutionnalisée."
   * **Recherche de sources** : Parfois, pour trouver des critiques d'auteurs mainstream.
   * **Traduction** : Oui, pour accéder à des textes militants non traduits.
+  * **confident amoureux** : oui souvent, mais elle en a honte.
 
 ### PERCEPTION DE L'OUTIL
 
