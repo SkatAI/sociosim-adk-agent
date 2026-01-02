@@ -82,21 +82,22 @@ test_manual_run:
 	@echo "Manual testing complete!"
 
 docker-build:
-	@echo "Building Docker image $(IMAGE_NAME):$(IMAGE_TAG)..."
-	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
+# 	@echo "Building Docker image $(IMAGE_NAME):$(IMAGE_TAG)..."
+# 	docker build -t $(IMAGE_NAME):$(IMAGE_TAG) .
+	docker compose  --env-file .env.local  build
 
 docker-run:
 	@echo "Running $(IMAGE_NAME):$(IMAGE_TAG) with .env.local..."
 	docker run --rm -p 8000:8000 --env-file .env.local $(IMAGE_NAME):$(IMAGE_TAG)
 
-docker-up:
+docker-up-detached:
 	@echo "Starting docker compose stack..."
-	docker compose up --build -d
+	docker compose --env-file .env.local up  -d
 
 docker-down:
 	@echo "Stopping docker compose stack..."
-	docker compose down
+	docker compose --env-file .env.local down
 
 docker-logs:
 	@echo "Tailing docker compose logs (Ctrl+C to stop)..."
-	docker compose logs -f adk-agent
+	docker compose --env-file .env.local logs -f adk-agent
