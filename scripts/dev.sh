@@ -23,5 +23,4 @@ fi
 mkdir -p logs
 
 echo "Starting ADK API server with agents_dir='.' (Ctrl+C to stop)..."
-exec uv run adk web . 2>&1 | tee logs/dev.log
-# exec uv run adk api_server . 2>&1 | tee logs/dev.log
+exec uv run python scripts/run_api_server.py 2>&1 | tee logs/dev.log

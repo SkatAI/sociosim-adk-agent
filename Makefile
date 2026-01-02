@@ -92,7 +92,11 @@ docker-run:
 
 docker-up-detached:
 	@echo "Starting docker compose stack..."
-	docker compose --env-file .env.local up  -d
+	docker compose --env-file .env.local up -d
+
+docker-up:
+	@echo "Starting docker compose stack..."
+	docker compose --env-file .env.local up --build
 
 docker-down:
 	@echo "Stopping docker compose stack..."

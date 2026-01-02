@@ -33,4 +33,4 @@ HEALTHCHECK --interval=120s --timeout=5s --start-period=10s --retries=3 \
 ENV ADK_HOST=0.0.0.0 \
     ADK_PORT=8000
 
-CMD ["adk", "api_server", ".", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "scripts/run_api_server.py"]

@@ -43,6 +43,7 @@ adk-agent/
 
   * `POST /run` — returns all events after completion.
   * `POST /run_sse` — **streams** events (use this for chat).
+  * `GET /agents` — returns the available agent `agent_name` + `description` entries from Postgres for UI pickers.
     Payload includes: `app_name`, `user_id`, `session_id`, and a `new_message` content object (role + parts). The response is a stream of **Event** objects you can re-stream to the browser. ([Google GitHub][6])
 * **BFF pattern:** Browser → Next API route → ADK `/run_sse` → re-stream chunks. Keep CORS simple (proxy through your origin) to avoid browser → ADK cross-origin headaches. ([Stack Overflow][7])
 
@@ -53,7 +54,7 @@ adk-agent/
 
 # 7) Minimal flow you’ll implement
 
-1. **Start ADK**: `adk api_server app` (from repo root). ([Google GitHub][1])
+1. **Start ADK**: `python scripts/run_api_server.py` (from repo root). ([Google GitHub][1])
 2. **Create a session** in your app (UUID); store it in Postgres; send that as `session_id` to ADK.
 3. **Send a message** from your BFF to `POST /run_sse` with `{app_name:"chat", user_id, session_id, new_message:{role:"user", parts:[{text:"…"}]}}`. Stream events back to the browser. ([Google GitHub][6])
 4. **Persist** user/assistant turns (optional) and token/latency metrics in Postgres.

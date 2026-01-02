@@ -53,6 +53,7 @@ def create_app(app_name: str = DEFAULT_APP_NAME) -> AgentRuntime:
     setattr(adk_agent, "_adk_origin_path", agent_origin)
 
     adk_app = AdkApp(name=app_name, root_agent=adk_agent)
+    _attach_agent_routes(adk_app)
 
     session_service: Optional[Any] = None
     runner: Optional[Any] = None
@@ -66,6 +67,24 @@ def create_app(app_name: str = DEFAULT_APP_NAME) -> AgentRuntime:
         runner=runner,
         session_service=session_service,
     )
+
+
+def _attach_agent_routes(adk_app: Any) -> None:
+    """Add lightweight HTTP endpoints to the underlying FastAPI app."""
+    fastapi_app = getattr(adk_app, "_app", None) or getattr(adk_app, "app", None)
+    if fastapi_app is None:
+        return
+
+    from fastapi import HTTPException
+
+    from app.config.postgres import fetch_agent_summaries, get_postgres_config
+
+    @fastapi_app.get("/agents")
+    def list_agents() -> list[dict[str, str]]:
+        config = get_postgres_config()
+        if not config:
+            raise HTTPException(status_code=503, detail="Postgres is not configured.")
+        return fetch_agent_summaries(config)
 
 
 # Instances imported by the ADK CLI when running ``adk api_server app``.

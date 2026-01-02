@@ -6,8 +6,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Final, Optional, TYPE_CHECKING, Any
 
-import yaml
-
 try:
     from google.adk import Agent as AdkAgent
 except ImportError:  # pragma: no cover - optional dependency during scaffolding
@@ -16,9 +14,6 @@ except ImportError:  # pragma: no cover - optional dependency during scaffolding
 if TYPE_CHECKING:
     from app.config.models import ModelConfig
 
-REPO_ROOT: Final[Path] = Path(__file__).resolve().parents[2]
-PROMPTS_DIR: Final[Path] = REPO_ROOT / "docs" / "prompts"
-PERSONA_CONFIG_PATH: Final[Path] = REPO_ROOT / "docs" / "personas.yaml"
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,53 +22,57 @@ class PersonaSpec:
 
     key: str
     description: str
-    prompt_path: Path
+    prompt_path: Optional[Path]
+    prompt_text: Optional[str] = None
 
     def load_prompt(self) -> str:
         """Read the persona prompt from disk."""
+        if self.prompt_text is not None:
+            return self.prompt_text
+        if self.prompt_path is None:
+            raise ValueError(f"Persona '{self.key}' has no prompt source configured.")
         return self.prompt_path.read_text(encoding="utf-8")
 
 
-def load_persona_registry(
-    config_path: Path = PERSONA_CONFIG_PATH,
-) -> Dict[str, PersonaSpec]:
-    """Load persona definitions from YAML so new personas can be added without code changes."""
-    if not config_path.exists():
-        raise FileNotFoundError(f"Persona config not found at {config_path}")
+def load_persona_registry_from_database() -> Dict[str, PersonaSpec]:
+    """Load persona definitions from Postgres for a shared source of truth."""
+    from app.config.postgres import fetch_agent_records, get_postgres_config
 
-    data = yaml.safe_load(config_path.read_text(encoding="utf-8")) or {}
-    raw_personas = data.get("personas") if isinstance(data, dict) else None
-    if not isinstance(raw_personas, dict) or not raw_personas:
-        raise ValueError(
-            f"Persona config at {config_path} must define a 'personas' mapping."
-        )
+    config = get_postgres_config()
+    if not config:
+        raise ValueError("Postgres is not configured for persona loading.")
+
+    records = fetch_agent_records(config)
+    if not records:
+        raise ValueError("No agents found in the Postgres registry.")
 
     registry: Dict[str, PersonaSpec] = {}
-    for key, cfg in raw_personas.items():
-        if not isinstance(cfg, dict):
-            raise ValueError(f"Persona '{key}' must map to a dict.")
-
-        prompt_path_raw = cfg.get("prompt_path")
-        description = cfg.get("description") or ""
-        if not prompt_path_raw:
-            raise ValueError(f"Persona '{key}' must declare prompt_path.")
-
-        prompt_path = Path(prompt_path_raw)
-        if not prompt_path.is_absolute():
-            prompt_path = config_path.parent / prompt_path
-
-        if not prompt_path.exists():
-            raise FileNotFoundError(
-                f"Prompt file for persona '{key}' not found at {prompt_path}"
+    for record in records:
+        agent_name = (record.get("agent_name") or "").strip()
+        if not agent_name:
+            continue
+        prompt_text = record.get("system_prompt")
+        if not isinstance(prompt_text, str) or not prompt_text.strip():
+            raise ValueError(
+                f"Agent '{agent_name}' is missing a system prompt in Postgres."
             )
 
-        registry[key.lower()] = PersonaSpec(
-            key=key.lower(),
-            description=description,
-            prompt_path=prompt_path,
+        registry[agent_name.lower()] = PersonaSpec(
+            key=agent_name.lower(),
+            description=record.get("description") or "",
+            prompt_path=None,
+            prompt_text=prompt_text,
         )
 
+    if not registry:
+        raise ValueError("No valid agents were found in the Postgres registry.")
+
     return registry
+
+
+def load_persona_registry() -> Dict[str, PersonaSpec]:
+    """Resolve the persona registry from Postgres."""
+    return load_persona_registry_from_database()
 
 
 class ChatAgent:
@@ -86,13 +85,10 @@ class ChatAgent:
         self,
         *,
         persona_registry: Optional[Dict[str, PersonaSpec]] = None,
-        persona_config_path: Path = PERSONA_CONFIG_PATH,
         default_persona: str = DEFAULT_PERSONA_KEY,
         name: str = DEFAULT_NAME,
     ) -> None:
-        self.persona_registry = persona_registry or load_persona_registry(
-            persona_config_path
-        )
+        self.persona_registry = persona_registry or load_persona_registry()
         self.default_persona = default_persona
         self.name = name
         self._prompt_cache: Dict[str, str] = {}
@@ -226,7 +222,6 @@ class ChatAgent:
 __all__ = [
     "ChatAgent",
     "PersonaSpec",
-    "PROMPTS_DIR",
-    "PERSONA_CONFIG_PATH",
     "load_persona_registry",
+    "load_persona_registry_from_database",
 ]

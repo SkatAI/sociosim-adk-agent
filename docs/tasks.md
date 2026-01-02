@@ -32,7 +32,7 @@ adk-agent/
     The current folder is `adk-agent/`. the `app/` folder is the root of the ADK app.
     Prepare a local (gitignored) `./.env.local` by copying from `.env.local.example` and inserting the `GOOGLE_API_KEY`.
 
-    The BASE_SYSTEM_PROMPT is in ./docs/prompts/main_agent_system_prompt.md
+    Prompts are stored in Postgres (see `public.agent_prompts`).
 
   * **Actions:**
     * Create folders: `app/agents/`, `app/tools/`, `app/config/`, `scripts/`, `tests/`.
@@ -128,6 +128,19 @@ adk-agent/
     * Add a README section on switching to a persistent session service (e.g., SQLite/managed Agent Engine Sessions) and required env flags.
   * **Deliverables:** Documentation only.
   * **Acceptance criteria:** Clear instructions to swap backends without code refactor.
+
+---
+
+## T3.3 — Persona registry in Postgres
+
+**Goal:** Load persona prompts from the shared Postgres database to keep one source of truth.
+
+* **Actions:**
+    * Add Postgres connection settings via `SOCIOSIM_DATABASE_URL` (or `POSTGRES_*` vars).
+    * Read `agent_name`, `description`, and `system_prompt` from `public.agents`.
+    * Load personas exclusively from Postgres (`public.agents` + latest published prompt in `public.agent_prompts`).
+* **Deliverables:** Minimal Postgres loader in `app/config/postgres.py` and updated README/env template.
+* **Acceptance criteria:** When DB credentials are provided, personas resolve from Postgres.
 
 ---
 
