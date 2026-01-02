@@ -27,9 +27,12 @@ ADK Agent Service is a headless FastAPI application that exposes the Google ADK 
 
 ## Personas
 
-- Supported personas (selected via `agent_name` from the BFF): Oriane (`main_agent_system_prompt.md`), Théo (`theo_agent_system_prompt.md`), Jade (`jade_agent_system_prompt.md`). Oriane is the default if `agent_name` is omitted.
+- Supported personas (selected via `agent_name` from the BFF): Oriane, Théo, Jade. Oriane is the default if `agent_name` is omitted.
 - Persona registry is Postgres-backed only. Configure `SOCIOSIM_DATABASE_URL` (or discrete `POSTGRES_*` vars) and the service loads personas from `public.agents` joined to the latest published prompt in `public.agent_prompts` (highest `version`). Override with `AGENTS_TABLE`, `AGENTS_PROMPT_TABLE`, and `AGENTS_PROMPT_COLUMN` if needed.
 - Persistence remains on the BFF side (Supabase); the ADK service only uses in-memory session state to remember which persona a session selected.
+### Agents API
+
+`GET /agents` returns the available persona `agent_name` and `description` records from Postgres for populating UI pickers.
 
 ## BFF Integration
 
@@ -53,10 +56,6 @@ If your BFF runs on a different origin (e.g., `localhost:3000`), you need to ena
 
 2. **Run the ADK service with CORS support:**
    ```bash
-   # Option A: Use the CORS-enabled runner (recommended for development)
-   python scripts/run_with_cors.py
-
-   # Option B: Use standard runner (if BFF on same origin or behind reverse proxy)
    ./scripts/dev.sh
    ```
 

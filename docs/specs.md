@@ -22,7 +22,7 @@ adk-agent/
 │  └─ config/
 │     └─ models.py         # model + safety, temperature, etc.
 ├─ scripts/
-│  └─ dev.sh               # exports env, runs `adk api_server`
+│  └─ dev.sh               # exports env, runs `python scripts/run_api_server.py`
 └─ tests/
    └─ test_smoke.py        # basic run sanity (optional)
 ```
@@ -61,7 +61,7 @@ adk-agent/
 
 # 8) Local dev vs. prod
 
-* **Local**: you can debug with `adk web` (dev UI) or stay headless via `adk api_server`. ([Google GitHub][2])
+* **Local**: you can debug with `adk web` (dev UI) or stay headless via `python scripts/run_api_server.py`. ([Google GitHub][2])
 * **Prod**: ship the ADK service as its own container, behind your gateway. Your Next BFF is the only internet-facing caller. If/when you deploy to **Agent Engine**, you automatically get managed sessions (durable multi-turn memory). ([Google GitHub][8])
 
 # 9) Testing & smoke checks
@@ -74,7 +74,7 @@ adk-agent/
 
 The ADK service supports CORS configuration for cross-origin requests from your Next.js BFF:
 
-- **Development**: Set `BFF_ORIGINS=http://localhost:3000` in `.env.local` and run `python scripts/run_with_cors.py`
+- **Development**: Set `BFF_ORIGINS=http://localhost:3000` in `.env.local` and run `./scripts/dev.sh`
 - **Production**: Use a reverse proxy (nginx, Cloudflare) instead of application-level CORS
 - **No BFF**: If BFF is on the same origin or behind a reverse proxy, CORS is not needed—use the standard `./scripts/dev.sh`
 
@@ -120,7 +120,7 @@ USER appuser
 EXPOSE 8000
 
 # Run with CORS enabled
-CMD ["python", "scripts/run_with_cors.py"]
+CMD ["python", "scripts/run_api_server.py"]
 ```
 
 Deploy with:

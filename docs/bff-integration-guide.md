@@ -28,13 +28,9 @@ Set the `BFF_ORIGINS` environment variable in `.env.local`:
 BFF_ORIGINS=http://localhost:3000
 ```
 
-Then run the ADK service using the CORS-enabled runner:
+Then run the ADK service:
 
 ```bash
-# Terminal 1: Start ADK with CORS
-python scripts/run_with_cors.py
-
-# Or use the standard dev script (CORS disabled)
 ./scripts/dev.sh
 ```
 
@@ -537,7 +533,7 @@ curl -X POST http://localhost:3000/api/chat \
 
 **Solutions:**
 1. Ensure `BFF_ORIGINS` is set and includes your BFF origin
-2. Restart ADK service with `python scripts/run_with_cors.py`
+2. Restart ADK service with `./scripts/dev.sh`
 3. For production, use a reverse proxy instead
 4. Check browser console for exact origin being blocked
 
