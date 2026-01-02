@@ -5,8 +5,6 @@ from __future__ import annotations
 import pytest
 from fastapi.testclient import TestClient
 
-from app import app as adk_app, root_agent, runtime
-
 try:
     from google.adk.cli.adk_web_server import AdkWebServer
     from google.adk.events import Event
@@ -26,70 +24,70 @@ except ImportError:  # pragma: no cover
     get_fast_api_app = None  # type: ignore[assignment]
 
 
-def test_runtime_configuration():
+def test_runtime_configuration(runtime):
     """Ensure the ADK app and agent load with expected metadata."""
-    assert adk_app.name == runtime.app_name == "app"
-    assert root_agent.name == "interview_agent"
+    assert runtime.adk_app.name == runtime.app_name == "app"
+    assert runtime.adk_agent.name == "interview_agent"
 
     class DummyContext:
         session_state = {}
 
-    instruction = root_agent.instruction(DummyContext())
-    assert "Simulation d'entretien sociologique" in instruction
+    instruction = runtime.adk_agent.instruction(DummyContext())
+    assert "Prompt: Oriane" in instruction
 
 
-def test_persona_switch_to_theo():
+def test_persona_switch_to_theo(runtime):
     """Selecting Théo should swap the instruction to the Théo prompt."""
 
     class DummyContext:
         session_state = {"agent_name": "theo"}
 
-    instruction = root_agent.instruction(DummyContext())
-    assert "Persona Théo" in instruction
+    instruction = runtime.adk_agent.instruction(DummyContext())
+    assert "Prompt: Theo" in instruction
 
 
-def test_unknown_persona_falls_back_to_default():
+def test_unknown_persona_falls_back_to_default(runtime):
     """Unknown persona names should fall back to the default (Oriane) instead of erroring."""
 
     class DummyContext:
         agent_name = "interview_agent"  # matches root agent name ADK may inject
 
-    instruction = root_agent.instruction(DummyContext())
-    assert "Simulation d'entretien sociologique - Persona Oriane" in instruction
+    instruction = runtime.adk_agent.instruction(DummyContext())
+    assert "Prompt: Oriane" in instruction
 
 
-def test_agent_name_attr_skipped_in_favor_of_session_state():
+def test_agent_name_attr_skipped_in_favor_of_session_state(runtime):
     """Root agent name on context should be ignored so session_state persona is used."""
 
     class DummyContext:
         agent_name = "interview_agent"
         session_state = {"agent_name": "theo"}
 
-    instruction = root_agent.instruction(DummyContext())
-    assert "Persona Théo" in instruction
+    instruction = runtime.adk_agent.instruction(DummyContext())
+    assert "Prompt: Theo" in instruction
 
 
-def test_runner_instantiates():
+def test_runner_instantiates(runtime):
     """Instantiate an in-memory runner for the configured agent."""
     if InMemoryRunner is None:  # pragma: no cover
         pytest.skip("google-adk not available")
 
-    runner = InMemoryRunner(app=adk_app)
+    runner = InMemoryRunner(app=runtime.adk_app)
 
-    assert runner.agent.name == root_agent.name
-    assert runner.app_name == adk_app.name
+    assert runner.agent.name == runtime.adk_agent.name
+    assert runner.app_name == runtime.adk_app.name
     assert runner.session_service is not None
 
 
 @pytest.mark.asyncio
-async def test_runner_stream(monkeypatch: pytest.MonkeyPatch):
+async def test_runner_stream(monkeypatch: pytest.MonkeyPatch, runtime):
     """Verify run_async streaming pipeline with a stubbed event stream."""
     if InMemoryRunner is None or Event is None or types is None:  # pragma: no cover
         pytest.skip("google-adk not available")
 
-    runner = InMemoryRunner(app=adk_app)
+    runner = InMemoryRunner(app=runtime.adk_app)
     session = await runner.session_service.create_session(
-        app_name=adk_app.name,
+        app_name=runtime.adk_app.name,
         user_id="tester-1",
         session_id="session-xyz",
     )
@@ -127,7 +125,7 @@ async def test_runner_stream(monkeypatch: pytest.MonkeyPatch):
     assert events[0].content.parts[0].text == "pong"
 
 
-def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch):
+def test_fastapi_run_endpoint(monkeypatch: pytest.MonkeyPatch, runtime):
     """Exercise the FastAPI `/run` route with a stub runner.
 
     NOTE: This test requires direct FastAPI app instantiation which is version-dependent.

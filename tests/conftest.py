@@ -18,8 +18,6 @@ except ImportError as e:  # pragma: no cover
     get_fast_api_app = None  # type: ignore[assignment]
     _import_error = str(e)
 
-from app import runtime
-
 
 class MockRunner:
     """Mock ADK runner that returns stubbed responses without calling Gemini API."""
@@ -89,7 +87,43 @@ def mock_runner(monkeypatch: pytest.MonkeyPatch):
 
 
 @pytest.fixture
-def app_config(monkeypatch: pytest.MonkeyPatch):
+def runtime(monkeypatch: pytest.MonkeyPatch):
+    """Create an AgentRuntime with a stubbed persona registry."""
+    from app.agents.chat_agent import PersonaSpec
+
+    registry = {
+        "oriane": PersonaSpec(
+            key="oriane",
+            description="Oriane persona",
+            prompt_path=None,
+            prompt_text="Prompt: Oriane",
+        ),
+        "theo": PersonaSpec(
+            key="theo",
+            description="Theo persona",
+            prompt_path=None,
+            prompt_text="Prompt: Theo",
+        ),
+        "jade": PersonaSpec(
+            key="jade",
+            description="Jade persona",
+            prompt_path=None,
+            prompt_text="Prompt: Jade",
+        ),
+    }
+
+    monkeypatch.setattr(
+        "app.agents.chat_agent.load_persona_registry_from_database",
+        lambda: registry,
+    )
+
+    from app.app import create_app
+
+    return create_app()
+
+
+@pytest.fixture
+def app_config(monkeypatch: pytest.MonkeyPatch, runtime):
     """Fixture that ensures proper app configuration for testing."""
     # Patch the agent loader to use our test app
     monkeypatch.setattr(
