@@ -4,11 +4,17 @@ from __future__ import annotations
 
 import os
 
-from fastapi import HTTPException
+from fastapi import HTTPException, Request
 from google.adk.cli.fast_api import get_fast_api_app
 
 from app.config.cors import get_cors_config
 from app.config.postgres import fetch_agent_summaries, get_postgres_config
+
+import json
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 
 def create_api_app():
@@ -27,6 +33,26 @@ def create_api_app():
         port=port,
     )
 
+    @app.middleware("http")
+    async def log_requests(request: Request, call_next):
+        payload_info = None
+        if request.method == "POST" and request.url.path in {"/run", "/run_sse"}:
+            body = await request.body()
+            payload_info = _summarize_run_payload(body)
+        response = await call_next(request)
+        if payload_info:
+            logger.info(
+                "%s %s status=%s agent=%s session=%s user=%s message=%s",
+                request.method,
+                request.url.path,
+                response.status_code,
+                payload_info.get("agent_name"),
+                payload_info.get("session_id"),
+                payload_info.get("user_id"),
+                payload_info.get("message"),
+            )
+        return response
+
     @app.get("/agents")
     def list_agents() -> list[dict[str, str]]:
         config = get_postgres_config()
@@ -35,6 +61,35 @@ def create_api_app():
         return fetch_agent_summaries(config)
 
     return app
+
+
+def _summarize_run_payload(body: bytes) -> dict[str, str]:
+    if not body:
+        return {}
+    try:
+        data = json.loads(body)
+    except json.JSONDecodeError:
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    message = ""
+    new_message = data.get("new_message")
+    if isinstance(new_message, dict):
+        parts = new_message.get("parts")
+        if isinstance(parts, list) and parts:
+            part = parts[0]
+            if isinstance(part, dict):
+                text = part.get("text")
+                if isinstance(text, str):
+                    message = text.strip()
+    if len(message) > 200:
+        message = f"{message[:200]}…"
+    return {
+        "agent_name": str(data.get("agent_name") or ""),
+        "session_id": str(data.get("session_id") or ""),
+        "user_id": str(data.get("user_id") or ""),
+        "message": message,
+    }
 
 
 __all__ = ["create_api_app"]
