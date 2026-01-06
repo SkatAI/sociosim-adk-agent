@@ -1,4 +1,4 @@
-.PHONY: format lint test test_live clean help test_manual_run check docker-build docker-run docker-up docker-down docker-logs
+.PHONY: format lint test test_live clean help test_manual_run check docker-build docker-run docker-up docker-up-detached docker-down docker-logs
 
 IMAGE_NAME ?= adk-agent
 IMAGE_TAG ?= local
@@ -17,9 +17,10 @@ help:
 	@echo "  make test_manual_run - Manual API testing with curl (⚠️ COSTS MONEY)"
 	@echo ""
 	@echo "Containers:"
-	@echo "  make docker-build    - Build Docker image ($(IMAGE_NAME):$(IMAGE_TAG))"
+	@echo "  make docker-build    - Build Docker image via docker compose"
 	@echo "  make docker-run      - Run image locally with .env.local"
 	@echo "  make docker-up       - Start docker compose stack (builds if needed)"
+	@echo "  make docker-up-detached - Start docker compose stack in background"
 	@echo "  make docker-down     - Stop docker compose stack"
 	@echo "  make docker-logs     - Tail docker compose logs"
 	@echo ""

@@ -24,6 +24,8 @@ class PersonaSpec:
     description: str
     prompt_path: Optional[Path]
     prompt_text: Optional[str] = None
+    agent_id: Optional[int] = None
+    prompt_id: Optional[int] = None
 
     def load_prompt(self) -> str:
         """Read the persona prompt from disk."""
@@ -62,6 +64,8 @@ def load_persona_registry_from_database() -> Dict[str, PersonaSpec]:
             description=record.get("description") or "",
             prompt_path=None,
             prompt_text=prompt_text,
+            agent_id=record.get("agent_id"),
+            prompt_id=record.get("prompt_id"),
         )
 
     if not registry:

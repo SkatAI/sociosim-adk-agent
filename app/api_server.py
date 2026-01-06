@@ -14,7 +14,7 @@ import json
 import logging
 
 
-logger = logging.getLogger(__name__)
+logger = logging.getLogger("uvicorn.error")
 
 
 def create_api_app():
@@ -39,14 +39,20 @@ def create_api_app():
         if request.method == "POST" and request.url.path in {"/run", "/run_sse"}:
             body = await request.body()
             payload_info = _summarize_run_payload(body)
+            if request.url.path == "/run_sse":
+                payload_info.update(
+                    _resolve_persona_metadata(payload_info.get("agent_name"))
+                )
         response = await call_next(request)
         if payload_info:
             logger.info(
-                "%s %s status=%s agent=%s session=%s user=%s message=%s",
+                "%s %s status=%s agent=%s agent_id=%s prompt_id=%s session=%s user=%s message=%s",
                 request.method,
                 request.url.path,
                 response.status_code,
                 payload_info.get("agent_name"),
+                payload_info.get("agent_id"),
+                payload_info.get("prompt_id"),
                 payload_info.get("session_id"),
                 payload_info.get("user_id"),
                 payload_info.get("message"),
@@ -89,6 +95,29 @@ def _summarize_run_payload(body: bytes) -> dict[str, str]:
         "session_id": str(data.get("session_id") or ""),
         "user_id": str(data.get("user_id") or ""),
         "message": message,
+    }
+
+
+def _resolve_persona_metadata(agent_name: str | None) -> dict[str, str]:
+    try:
+        from app import runtime
+    except Exception:
+        return {}
+
+    default_persona = getattr(runtime.chat_agent, "default_persona", None)
+    resolved_name = (agent_name or "").strip().lower()
+    if not resolved_name and default_persona:
+        resolved_name = str(default_persona).strip().lower()
+    if not resolved_name:
+        return {}
+
+    persona = runtime.chat_agent.persona_registry.get(resolved_name)
+    if not persona:
+        return {}
+
+    return {
+        "agent_id": str(persona.agent_id) if persona.agent_id is not None else "",
+        "prompt_id": str(persona.prompt_id) if persona.prompt_id is not None else "",
     }
 
 

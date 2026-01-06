@@ -96,9 +96,11 @@ def fetch_agent_records(config: PostgresConfig) -> list[dict]:
     prompts_schema, prompts_table = _split_table_name(config.prompts_table)
     prompt_column = sql.Identifier(config.prompt_column)
     query = sql.SQL(
-        "select a.agent_name, a.description, p.{prompt_column} as system_prompt "
+        "select a.id as agent_id, a.agent_name, a.description, "
+        "p.prompt_id, p.{prompt_column} as system_prompt "
         "from {agents_schema}.{agents_table} as a "
-        "join (select distinct on (agent_id) agent_id, {prompt_column} "
+        "join (select distinct on (agent_id) agent_id, id as prompt_id, "
+        "{prompt_column} "
         "from {prompts_schema}.{prompts_table} "
         "where published = true "
         "order by agent_id, version desc) as p "
