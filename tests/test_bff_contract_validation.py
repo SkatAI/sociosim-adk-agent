@@ -14,9 +14,6 @@ import os
 import pytest
 import requests
 import psycopg
-from psycopg import sql
-
-from app.config import postgres as postgres_config
 from app.config.postgres import get_postgres_config
 
 # Configuration - Update if server runs on different host/port
@@ -230,13 +227,6 @@ class TestBFFContractValidation:
         if not config:
             pytest.skip("Postgres is not configured for live tests.")
 
-        agents_schema, agents_table = postgres_config._split_table_name(
-            config.agents_table
-        )
-        prompts_schema, prompts_table = postgres_config._split_table_name(
-            config.prompts_table
-        )
-
         agent_name = os.getenv("HOT_RELOAD_AGENT_NAME", "oriane")
         prompt_token_1 = f"HOT_RELOAD_TOKEN_V1_{os.getpid()}"
         prompt_token_2 = f"HOT_RELOAD_TOKEN_V2_{os.getpid()}"
@@ -254,14 +244,9 @@ class TestBFFContractValidation:
         with psycopg.connect(config.dsn) as conn:
             with conn.cursor() as cursor:
                 cursor.execute(
-                    sql.SQL(
-                        "select id from {schema}.{table} "
-                        "where lower(agent_name) = lower(%s) "
-                        "limit 1"
-                    ).format(
-                        schema=sql.Identifier(agents_schema),
-                        table=sql.Identifier(agents_table),
-                    ),
+                    "select id from public.agents "
+                    "where lower(agent_name) = lower(%s) "
+                    "limit 1",
                     (agent_name,),
                 )
                 row = cursor.fetchone()
@@ -270,14 +255,9 @@ class TestBFFContractValidation:
                 agent_id = row[0]
 
                 cursor.execute(
-                    sql.SQL(
-                        "select coalesce(max(version), 0) "
-                        "from {schema}.{table} "
-                        "where agent_id = %s"
-                    ).format(
-                        schema=sql.Identifier(prompts_schema),
-                        table=sql.Identifier(prompts_table),
-                    ),
+                    "select coalesce(max(version), 0) "
+                    "from public.agent_prompts "
+                    "where agent_id = %s",
                     (agent_id,),
                 )
                 version = int(cursor.fetchone()[0])
@@ -285,16 +265,10 @@ class TestBFFContractValidation:
                 for prompt_text in (prompt_text_1, prompt_text_2):
                     version += 1
                     cursor.execute(
-                        sql.SQL(
-                            "insert into {schema}.{table} "
-                            "(agent_id, version, published, {prompt_column}) "
-                            "values (%s, %s, true, %s) "
-                            "returning id"
-                        ).format(
-                            schema=sql.Identifier(prompts_schema),
-                            table=sql.Identifier(prompts_table),
-                            prompt_column=sql.Identifier(config.prompt_column),
-                        ),
+                        "insert into public.agent_prompts "
+                        "(agent_id, version, published, system_prompt) "
+                        "values (%s, %s, true, %s) "
+                        "returning id",
                         (agent_id, version, prompt_text),
                     )
                     inserted_prompt_ids.append(int(cursor.fetchone()[0]))
@@ -351,12 +325,7 @@ class TestBFFContractValidation:
                 with psycopg.connect(config.dsn) as conn:
                     with conn.cursor() as cursor:
                         cursor.execute(
-                            sql.SQL(
-                                "delete from {schema}.{table} where id = any(%s)"
-                            ).format(
-                                schema=sql.Identifier(prompts_schema),
-                                table=sql.Identifier(prompts_table),
-                            ),
+                            "delete from public.agent_prompts where id = any(%s)",
                             (inserted_prompt_ids,),
                         )
                         conn.commit()
