@@ -120,6 +120,37 @@ def fetch_agent_records(config: PostgresConfig) -> list[dict]:
             return list(cursor.fetchall())
 
 
+def fetch_agent_record(config: PostgresConfig, agent_name: str) -> Optional[dict]:
+    """Return a single agent record with the latest published prompt."""
+    agents_schema, agents_table = _split_table_name(config.agents_table)
+    prompts_schema, prompts_table = _split_table_name(config.prompts_table)
+    prompt_column = sql.Identifier(config.prompt_column)
+    query = sql.SQL(
+        "select a.id as agent_id, a.agent_name, a.description, "
+        "p.prompt_id, p.{prompt_column} as system_prompt "
+        "from {agents_schema}.{agents_table} as a "
+        "join (select distinct on (agent_id) agent_id, id as prompt_id, "
+        "{prompt_column} "
+        "from {prompts_schema}.{prompts_table} "
+        "where published = true "
+        "order by agent_id, version desc) as p "
+        "on p.agent_id = a.id "
+        "where lower(a.agent_name) = lower(%s) "
+        "order by a.agent_name"
+    ).format(
+        prompt_column=prompt_column,
+        agents_schema=sql.Identifier(agents_schema),
+        agents_table=sql.Identifier(agents_table),
+        prompts_schema=sql.Identifier(prompts_schema),
+        prompts_table=sql.Identifier(prompts_table),
+    )
+
+    with psycopg.connect(config.dsn, row_factory=dict_row) as conn:
+        with conn.cursor() as cursor:
+            cursor.execute(query, (agent_name,))
+            return cursor.fetchone()
+
+
 def fetch_agent_summaries(config: PostgresConfig) -> list[dict]:
     """Return agent_name and description from Postgres."""
     schema, table = _split_table_name(config.agents_table)
@@ -138,6 +169,7 @@ def fetch_agent_summaries(config: PostgresConfig) -> list[dict]:
 
 __all__ = [
     "PostgresConfig",
+    "fetch_agent_record",
     "fetch_agent_records",
     "fetch_agent_summaries",
     "get_postgres_config",

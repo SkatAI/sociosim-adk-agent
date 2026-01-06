@@ -13,6 +13,11 @@ import os
 
 import pytest
 import requests
+import psycopg
+from psycopg import sql
+
+from app.config import postgres as postgres_config
+from app.config.postgres import get_postgres_config
 
 # Configuration - Update if server runs on different host/port
 API_BASE_URL = os.getenv("ADK_API_URL", "http://127.0.0.1:8000")
@@ -218,6 +223,143 @@ class TestBFFContractValidation:
             json=payload,
             timeout=5,
         )
+
+    def test_prompt_hot_reload_live(self):
+        """Validate prompt hot-reload against a live DB + server."""
+        config = get_postgres_config()
+        if not config:
+            pytest.skip("Postgres is not configured for live tests.")
+
+        agents_schema, agents_table = postgres_config._split_table_name(
+            config.agents_table
+        )
+        prompts_schema, prompts_table = postgres_config._split_table_name(
+            config.prompts_table
+        )
+
+        agent_name = os.getenv("HOT_RELOAD_AGENT_NAME", "oriane")
+        prompt_token_1 = f"HOT_RELOAD_TOKEN_V1_{os.getpid()}"
+        prompt_token_2 = f"HOT_RELOAD_TOKEN_V2_{os.getpid()}"
+        prompt_text_1 = (
+            "You are a test agent. Always include the token "
+            f"{prompt_token_1} in your next response."
+        )
+        prompt_text_2 = (
+            "You are a test agent. Always include the token "
+            f"{prompt_token_2} in your next response."
+        )
+
+        inserted_prompt_ids: list[int] = []
+        agent_id = None
+        with psycopg.connect(config.dsn) as conn:
+            with conn.cursor() as cursor:
+                cursor.execute(
+                    sql.SQL(
+                        "select id from {schema}.{table} "
+                        "where lower(agent_name) = lower(%s) "
+                        "limit 1"
+                    ).format(
+                        schema=sql.Identifier(agents_schema),
+                        table=sql.Identifier(agents_table),
+                    ),
+                    (agent_name,),
+                )
+                row = cursor.fetchone()
+                if not row:
+                    pytest.skip(f"Agent '{agent_name}' not found in Postgres.")
+                agent_id = row[0]
+
+                cursor.execute(
+                    sql.SQL(
+                        "select coalesce(max(version), 0) "
+                        "from {schema}.{table} "
+                        "where agent_id = %s"
+                    ).format(
+                        schema=sql.Identifier(prompts_schema),
+                        table=sql.Identifier(prompts_table),
+                    ),
+                    (agent_id,),
+                )
+                version = int(cursor.fetchone()[0])
+
+                for prompt_text in (prompt_text_1, prompt_text_2):
+                    version += 1
+                    cursor.execute(
+                        sql.SQL(
+                            "insert into {schema}.{table} "
+                            "(agent_id, version, published, {prompt_column}) "
+                            "values (%s, %s, true, %s) "
+                            "returning id"
+                        ).format(
+                            schema=sql.Identifier(prompts_schema),
+                            table=sql.Identifier(prompts_table),
+                            prompt_column=sql.Identifier(config.prompt_column),
+                        ),
+                        (agent_id, version, prompt_text),
+                    )
+                    inserted_prompt_ids.append(int(cursor.fetchone()[0]))
+                conn.commit()
+
+        try:
+            session_id = f"hot-reload-live-{os.getpid()}"
+            session_resp = requests.post(
+                f"{API_BASE_URL}/apps/app/users/test-user/sessions",
+                json={"session_id": session_id},
+                timeout=5,
+            )
+            assert session_resp.status_code in [200, 409]
+
+            payload = {
+                "app_name": "app",
+                "user_id": "test-user",
+                "session_id": session_id,
+                "agent_name": agent_name,
+                "new_message": {"role": "user", "parts": [{"text": "test"}]},
+            }
+
+            run_resp_1 = requests.post(
+                f"{API_BASE_URL}/run",
+                json=payload,
+                timeout=30,
+            )
+            assert run_resp_1.status_code == 200
+            response_events_1 = run_resp_1.json()
+            response_text_1 = response_events_1[-1]["content"]["parts"][0]["text"]
+            assert prompt_token_1 in response_text_1
+
+            run_resp_2 = requests.post(
+                f"{API_BASE_URL}/run",
+                json=payload,
+                timeout=30,
+            )
+            assert run_resp_2.status_code == 200
+            response_events_2 = run_resp_2.json()
+            response_text_2 = response_events_2[-1]["content"]["parts"][0]["text"]
+            assert prompt_token_2 in response_text_2
+
+            sse_resp = requests.post(
+                f"{API_BASE_URL}/run_sse",
+                json=payload,
+                timeout=30,
+                stream=True,
+            )
+            assert sse_resp.status_code == 200
+            sse_text = sse_resp.text
+            assert prompt_token_2 in sse_text
+        finally:
+            if inserted_prompt_ids:
+                with psycopg.connect(config.dsn) as conn:
+                    with conn.cursor() as cursor:
+                        cursor.execute(
+                            sql.SQL(
+                                "delete from {schema}.{table} where id = any(%s)"
+                            ).format(
+                                schema=sql.Identifier(prompts_schema),
+                                table=sql.Identifier(prompts_table),
+                            ),
+                            (inserted_prompt_ids,),
+                        )
+                        conn.commit()
 
         # Note: ADK server returns 500 (unhandled exception) for missing parts
         # rather than 400/422. Still rejects the invalid request.

@@ -95,7 +95,6 @@ class ChatAgent:
         self.persona_registry = persona_registry or load_persona_registry()
         self.default_persona = default_persona
         self.name = name
-        self._prompt_cache: Dict[str, str] = {}
 
     def build_adk_agent(
         self,
@@ -212,15 +211,46 @@ class ChatAgent:
         persona. Unknown persona keys raise a ValueError to surface a 4xx upstream.
         """
         persona_key = self._resolve_persona_key(context)
-        if persona_key not in self.persona_registry:
+        persona = self._load_persona_from_database(persona_key)
+        if persona is None:
+            persona = self.persona_registry.get(persona_key)
+        if persona is None:
             raise ValueError(f"Unknown persona '{persona_key}'")
 
-        if persona_key not in self._prompt_cache:
-            self._prompt_cache[persona_key] = self.persona_registry[
-                persona_key
-            ].load_prompt()
+        return persona.load_prompt()
 
-        return self._prompt_cache[persona_key]
+    def _load_persona_from_database(self, persona_key: str) -> Optional[PersonaSpec]:
+        """Reload a persona from Postgres to pick up the latest prompt."""
+        from app.config.postgres import fetch_agent_record, get_postgres_config
+
+        config = get_postgres_config()
+        if not config:
+            return None
+
+        record = fetch_agent_record(config, persona_key)
+        if not record:
+            return None
+
+        agent_name = (record.get("agent_name") or "").strip()
+        if not agent_name:
+            return None
+
+        prompt_text = record.get("system_prompt")
+        if not isinstance(prompt_text, str) or not prompt_text.strip():
+            raise ValueError(
+                f"Agent '{agent_name}' is missing a system prompt in Postgres."
+            )
+
+        persona = PersonaSpec(
+            key=agent_name.lower(),
+            description=record.get("description") or "",
+            prompt_path=None,
+            prompt_text=prompt_text,
+            agent_id=record.get("agent_id"),
+            prompt_id=record.get("prompt_id"),
+        )
+        self.persona_registry[persona.key] = persona
+        return persona
 
 
 __all__ = [

@@ -8,7 +8,11 @@ from fastapi import HTTPException, Request
 from google.adk.cli.fast_api import get_fast_api_app
 
 from app.config.cors import get_cors_config
-from app.config.postgres import fetch_agent_summaries, get_postgres_config
+from app.config.postgres import (
+    fetch_agent_record,
+    fetch_agent_summaries,
+    get_postgres_config,
+)
 
 import json
 import logging
@@ -110,6 +114,15 @@ def _resolve_persona_metadata(agent_name: str | None) -> dict[str, str]:
         resolved_name = str(default_persona).strip().lower()
     if not resolved_name:
         return {}
+
+    config = get_postgres_config()
+    if config:
+        record = fetch_agent_record(config, resolved_name)
+        if record:
+            return {
+                "agent_id": str(record.get("agent_id") or ""),
+                "prompt_id": str(record.get("prompt_id") or ""),
+            }
 
     persona = runtime.chat_agent.persona_registry.get(resolved_name)
     if not persona:

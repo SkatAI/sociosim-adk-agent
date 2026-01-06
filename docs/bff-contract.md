@@ -44,6 +44,7 @@ This document defines how the Next.js BFF interacts with the ADK API server expo
 
 - Always pass `app_name="app"` (matching `app/app.py`).
 - Supply `agent_name` for every session/run; supported values: `oriane` (default if omitted), `theo`, `jade`. The chosen persona is stored in ADK session state and must stay constant for the session.
+- Persona prompts are hot-loaded from Postgres on each `/run` or `/run_sse`; the latest published prompt becomes active immediately without restarting the service.
 - Map your chat ID to `session_id`; store it in Supabase for continuity.
 - Include a UUID or platform user ID in `user_id` for analytics/quotas.
 - `new_message.parts` accepts multimodal payloads; initially supply text-only parts.
