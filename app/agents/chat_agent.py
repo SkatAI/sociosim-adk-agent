@@ -95,6 +95,11 @@ class ChatAgent:
         self.persona_registry = persona_registry or load_persona_registry()
         self.default_persona = default_persona
         self.name = name
+        self._persona_by_id: Dict[int, PersonaSpec] = {
+            persona.agent_id: persona
+            for persona in self.persona_registry.values()
+            if persona.agent_id is not None
+        }
 
     def build_adk_agent(
         self,
@@ -104,7 +109,7 @@ class ChatAgent:
     ) -> "AdkAgent":
         """Instantiate a ``google.adk.Agent`` using the selected persona prompt.
 
-        The persona is resolved per session via `session_state["agent_name"]` with a
+        The persona is resolved per session via `session_state["agent_id"]` with a
         fallback to the default persona. This keeps the ADK app stateless; the BFF is
         responsible for persisting the chosen persona.
         """
@@ -127,79 +132,63 @@ class ChatAgent:
     # --------------------------------------------------------------------- #
     # Persona resolution helpers
     # --------------------------------------------------------------------- #
-    def _resolve_persona_key(self, context: Any) -> str:
-        """Pick a persona key based on request/session hints or fallback to default."""
-        candidate = self._extract_agent_name(context)
-        if candidate and candidate in self.persona_registry:
-            return candidate
-        if candidate and candidate not in self.persona_registry:
-            # Ignore unknown/irrelevant values (e.g., root agent name passed by ADK).
-            return self.default_persona
-        return self.default_persona
-
-    def _extract_agent_name(self, context: Any) -> Optional[str]:
-        """Best-effort extraction of agent_name from common ADK context shapes."""
+    def _extract_agent_id(self, context: Any) -> Optional[int]:
+        """Best-effort extraction of agent_id from common ADK context shapes."""
         if not context:
             return None
 
-        def normalize(val: Any) -> Optional[str]:
+        def normalize(val: Any) -> Optional[int]:
+            if isinstance(val, bool):
+                return None
+            if isinstance(val, int):
+                return val
             if isinstance(val, str) and val.strip():
-                candidate = val.strip().lower()
-                # Ignore the root agent name (ADK may pass it here).
-                if candidate == self.name.lower():
+                try:
+                    return int(val.strip())
+                except ValueError:
                     return None
-                return candidate
             return None
 
-        # Direct attribute
-        direct = normalize(getattr(context, "agent_name", None))
-        if direct:
+        direct = normalize(getattr(context, "agent_id", None))
+        if direct is not None:
             return direct
 
-        # Request payloads (dict-like or objects with .dict()/.to_dict())
         for attr in ("request", "_request", "run_request"):
             req_obj = getattr(context, attr, None)
             if req_obj:
                 if isinstance(req_obj, dict):
-                    direct = normalize(req_obj.get("agent_name"))
+                    direct = normalize(req_obj.get("agent_id"))
                 elif hasattr(req_obj, "dict"):
                     try:
-                        direct = normalize(req_obj.dict().get("agent_name"))
+                        direct = normalize(req_obj.dict().get("agent_id"))
                     except Exception:
                         direct = None
                 elif hasattr(req_obj, "to_dict"):
                     try:
-                        direct = normalize(req_obj.to_dict().get("agent_name"))
+                        direct = normalize(req_obj.to_dict().get("agent_id"))
                     except Exception:
                         direct = None
-                if direct:
+                if direct is not None:
                     return direct
 
-        # Session state (common ADK pattern)
         session_state = getattr(context, "session_state", None)
         if isinstance(session_state, dict):
-            direct = normalize(
-                session_state.get("agent_name") or session_state.get("persona")
-            )
-            if direct:
+            direct = normalize(session_state.get("agent_id"))
+            if direct is not None:
                 return direct
 
-        # Session object with state attribute
         session_obj = getattr(context, "session", None)
         if session_obj is not None:
             state = getattr(session_obj, "state", None)
             if isinstance(state, dict):
-                direct = normalize(state.get("agent_name") or state.get("persona"))
-                if direct:
+                direct = normalize(state.get("agent_id"))
+                if direct is not None:
                     return direct
 
-        # Generic state attribute
         generic_state = getattr(context, "state", None)
         if isinstance(generic_state, dict):
-            direct = normalize(
-                generic_state.get("agent_name") or generic_state.get("persona")
-            )
-            if direct:
+            direct = normalize(generic_state.get("agent_id"))
+            if direct is not None:
                 return direct
 
         return None
@@ -210,24 +199,30 @@ class ChatAgent:
         ADK passes the run context here; we only need `session_state` to pick the
         persona. Unknown persona keys raise a ValueError to surface a 4xx upstream.
         """
-        persona_key = self._resolve_persona_key(context)
-        persona = self._load_persona_from_database(persona_key)
+        agent_id = self._extract_agent_id(context)
+        if agent_id is None:
+            persona = self.persona_registry.get(self.default_persona)
+            if persona is None:
+                raise ValueError(f"Unknown persona '{self.default_persona}'")
+            return persona.load_prompt()
+
+        persona = self._load_persona_from_database_by_id(agent_id)
         if persona is None:
-            persona = self.persona_registry.get(persona_key)
+            persona = self._persona_by_id.get(agent_id)
         if persona is None:
-            raise ValueError(f"Unknown persona '{persona_key}'")
+            raise ValueError(f"Unknown agent_id '{agent_id}'")
 
         return persona.load_prompt()
 
-    def _load_persona_from_database(self, persona_key: str) -> Optional[PersonaSpec]:
-        """Reload a persona from Postgres to pick up the latest prompt."""
-        from app.config.postgres import fetch_agent_record, get_postgres_config
+    def _load_persona_from_database_by_id(self, agent_id: int) -> Optional[PersonaSpec]:
+        """Reload a persona by id from Postgres to pick up the latest prompt."""
+        from app.config.postgres import fetch_agent_record_by_id, get_postgres_config
 
         config = get_postgres_config()
         if not config:
             return None
 
-        record = fetch_agent_record(config, persona_key)
+        record = fetch_agent_record_by_id(config, agent_id)
         if not record:
             return None
 
@@ -250,6 +245,8 @@ class ChatAgent:
             prompt_id=record.get("prompt_id"),
         )
         self.persona_registry[persona.key] = persona
+        if persona.agent_id is not None:
+            self._persona_by_id[persona.agent_id] = persona
         return persona
 
 

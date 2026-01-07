@@ -60,9 +60,9 @@ class InstructionEchoRunner:
         session_state = getattr(session, "state", None)
         if not isinstance(session_state, dict):
             session_state = {}
-        if isinstance(state_delta, dict) and state_delta.get("agent_name"):
+        if isinstance(state_delta, dict) and state_delta.get("agent_id"):
             session_state = dict(session_state)
-            session_state["agent_name"] = state_delta["agent_name"]
+            session_state["agent_id"] = state_delta["agent_id"]
 
         ctx = DummyContext()
         ctx.session_state = session_state
@@ -99,7 +99,10 @@ def _patch_hot_reload(monkeypatch: pytest.MonkeyPatch, prompt_texts: list[str]) 
         }
 
     monkeypatch.setattr("app.config.postgres.get_postgres_config", lambda: object())
-    monkeypatch.setattr("app.config.postgres.fetch_agent_record", fetch_agent_record)
+    monkeypatch.setattr(
+        "app.config.postgres.fetch_agent_record_by_id",
+        lambda config, agent_id: fetch_agent_record(config, "oriane"),
+    )
 
 
 def _patch_runner(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -125,7 +128,7 @@ def test_run_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
     session_id = "hot-reload-run"
     session_resp = client.post(
         "/apps/app/users/tester-1/sessions",
-        json={"session_id": session_id},
+        json={"session_id": session_id, "state": {"agent_id": 1}},
     )
     assert session_resp.status_code in [200, 409]
 
@@ -133,7 +136,7 @@ def test_run_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
         "app_name": "app",
         "user_id": "tester-1",
         "session_id": session_id,
-        "agent_name": "oriane",
+        "agent_id": 1,
         "new_message": {"role": "user", "parts": [{"text": "ping"}]},
     }
 
@@ -162,7 +165,7 @@ def test_run_sse_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
     session_id = "hot-reload-sse"
     session_resp = client.post(
         "/apps/app/users/tester-1/sessions",
-        json={"session_id": session_id},
+        json={"session_id": session_id, "state": {"agent_id": 1}},
     )
     assert session_resp.status_code in [200, 409]
 
@@ -170,7 +173,7 @@ def test_run_sse_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
         "app_name": "app",
         "user_id": "tester-1",
         "session_id": session_id,
-        "agent_name": "oriane",
+        "agent_id": 1,
         "new_message": {"role": "user", "parts": [{"text": "ping"}]},
     }
 

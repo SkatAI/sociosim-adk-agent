@@ -33,6 +33,29 @@ def check_server_alive() -> bool:
         return False
 
 
+def get_default_agent_id() -> int | None:
+    """Resolve an agent_id from the live /agents endpoint."""
+    try:
+        resp = requests.get(f"{API_BASE_URL}/agents", timeout=5)
+    except (requests.ConnectionError, requests.Timeout):
+        return None
+    if resp.status_code != 200:
+        return None
+    data = resp.json()
+    if not isinstance(data, list) or not data:
+        return None
+    first = data[0]
+    if not isinstance(first, dict):
+        return None
+    agent_id = first.get("agent_id")
+    if isinstance(agent_id, int):
+        return agent_id
+    try:
+        return int(agent_id)
+    except (TypeError, ValueError):
+        return None
+
+
 @SKIP_IF_SERVER_DOWN
 class TestBFFContractValidation:
     """Tests that validate bff-contract.md against live ADK server."""
@@ -45,6 +68,7 @@ class TestBFFContractValidation:
 
     def test_run_endpoint_exists(self):
         """Validate POST /run endpoint exists per bff-contract.md."""
+        agent_id = get_default_agent_id()
         payload = {
             "app_name": "app",
             "user_id": "test-user",
@@ -54,6 +78,8 @@ class TestBFFContractValidation:
                 "parts": [{"text": "test"}],
             },
         }
+        if agent_id is not None:
+            payload["agent_id"] = agent_id
 
         # Create session first
         session_resp = requests.post(
@@ -91,6 +117,7 @@ class TestBFFContractValidation:
 
     def test_run_sse_endpoint_exists(self):
         """Validate POST /run_sse endpoint exists per bff-contract.md."""
+        agent_id = get_default_agent_id()
         payload = {
             "app_name": "app",
             "user_id": "test-user",
@@ -100,6 +127,8 @@ class TestBFFContractValidation:
                 "parts": [{"text": "test"}],
             },
         }
+        if agent_id is not None:
+            payload["agent_id"] = agent_id
 
         # Create session first
         session_resp = requests.post(
@@ -181,6 +210,9 @@ class TestBFFContractValidation:
             "session_id": "test-session",
             "new_message": {"role": "user", "parts": [{"text": "test"}]},
         }
+        agent_id = get_default_agent_id()
+        if agent_id is not None:
+            payload["agent_id"] = agent_id
 
         resp = requests.post(
             f"{API_BASE_URL}/run",
@@ -214,6 +246,9 @@ class TestBFFContractValidation:
                 # Missing: parts
             },
         }
+        agent_id = get_default_agent_id()
+        if agent_id is not None:
+            payload["agent_id"] = agent_id
 
         resp = requests.post(
             f"{API_BASE_URL}/run",
@@ -287,7 +322,7 @@ class TestBFFContractValidation:
                 "app_name": "app",
                 "user_id": "test-user",
                 "session_id": session_id,
-                "agent_name": agent_name,
+                "agent_id": agent_id,
                 "new_message": {"role": "user", "parts": [{"text": "test"}]},
             }
 

@@ -70,7 +70,7 @@ venv.bak/
 # Environment variables
 .env
 .env.local
-.env.*.local
+.env.production
 
 # Logging
 logs/

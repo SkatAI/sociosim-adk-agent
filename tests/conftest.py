@@ -97,18 +97,21 @@ def runtime(monkeypatch: pytest.MonkeyPatch):
             description="Oriane persona",
             prompt_path=None,
             prompt_text="Prompt: Oriane",
+            agent_id=1,
         ),
         "theo": PersonaSpec(
             key="theo",
             description="Theo persona",
             prompt_path=None,
             prompt_text="Prompt: Theo",
+            agent_id=2,
         ),
         "jade": PersonaSpec(
             key="jade",
             description="Jade persona",
             prompt_path=None,
             prompt_text="Prompt: Jade",
+            agent_id=3,
         ),
     }
 

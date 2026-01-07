@@ -9,7 +9,7 @@ from google.adk.cli.fast_api import get_fast_api_app
 
 from app.config.cors import get_cors_config
 from app.config.postgres import (
-    fetch_agent_record,
+    fetch_agent_record_by_id,
     fetch_agent_summaries,
     get_postgres_config,
 )
@@ -45,7 +45,7 @@ def create_api_app():
             payload_info = _summarize_run_payload(body)
             if request.url.path == "/run_sse":
                 payload_info.update(
-                    _resolve_persona_metadata(payload_info.get("agent_name"))
+                    _resolve_persona_metadata(payload_info.get("agent_id"))
                 )
         response = await call_next(request)
         if payload_info:
@@ -64,7 +64,7 @@ def create_api_app():
         return response
 
     @app.get("/agents")
-    def list_agents() -> list[dict[str, str]]:
+    def list_agents() -> list[dict[str, object]]:
         config = get_postgres_config()
         if not config:
             raise HTTPException(status_code=503, detail="Postgres is not configured.")
@@ -96,35 +96,39 @@ def _summarize_run_payload(body: bytes) -> dict[str, str]:
         message = f"{message[:200]}…"
     return {
         "agent_name": str(data.get("agent_name") or ""),
+        "agent_id": str(data.get("agent_id") or ""),
         "session_id": str(data.get("session_id") or ""),
         "user_id": str(data.get("user_id") or ""),
         "message": message,
     }
 
 
-def _resolve_persona_metadata(agent_name: str | None) -> dict[str, str]:
+def _resolve_persona_metadata(agent_id: str | None) -> dict[str, str]:
     try:
         from app import runtime
     except Exception:
         return {}
 
-    default_persona = getattr(runtime.chat_agent, "default_persona", None)
-    resolved_name = (agent_name or "").strip().lower()
-    if not resolved_name and default_persona:
-        resolved_name = str(default_persona).strip().lower()
-    if not resolved_name:
+    resolved_id = None
+    if agent_id is not None and str(agent_id).strip():
+        try:
+            resolved_id = int(str(agent_id).strip())
+        except ValueError:
+            resolved_id = None
+    if resolved_id is None:
         return {}
 
     config = get_postgres_config()
     if config:
-        record = fetch_agent_record(config, resolved_name)
+        if resolved_id is not None:
+            record = fetch_agent_record_by_id(config, resolved_id)
         if record:
             return {
                 "agent_id": str(record.get("agent_id") or ""),
                 "prompt_id": str(record.get("prompt_id") or ""),
             }
 
-    persona = runtime.chat_agent.persona_registry.get(resolved_name)
+    persona = runtime.chat_agent._persona_by_id.get(resolved_id)
     if not persona:
         return {}
 

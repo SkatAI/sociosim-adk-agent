@@ -18,16 +18,16 @@ def test_agents_endpoint_returns_summaries(monkeypatch):
     monkeypatch.setattr(
         "app.api_server.fetch_agent_summaries",
         lambda config: [
-            {"agent_name": "oriane", "description": "Oriane persona"},
-            {"agent_name": "theo", "description": "Theo persona"},
+            {"agent_id": 1, "agent_name": "oriane", "description": "Oriane persona"},
+            {"agent_id": 2, "agent_name": "theo", "description": "Theo persona"},
         ],
     )
 
     resp = client.get("/agents")
     assert resp.status_code == 200
     assert resp.json() == [
-        {"agent_name": "oriane", "description": "Oriane persona"},
-        {"agent_name": "theo", "description": "Theo persona"},
+        {"agent_id": 1, "agent_name": "oriane", "description": "Oriane persona"},
+        {"agent_id": 2, "agent_name": "theo", "description": "Theo persona"},
     ]
 
 

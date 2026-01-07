@@ -21,7 +21,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Bonjour Oriane..."}],
@@ -32,7 +32,8 @@ class TestRunEndpointRequest:
         assert request["app_name"] == "app"
         assert "user_id" in request
         assert "session_id" in request
-        assert request["agent_name"] in ["oriane", "theo", "jade"]
+        assert isinstance(request["agent_id"], int)
+        assert request["agent_id"] > 0
         assert "new_message" in request
 
         # Spec requires new_message to have role and parts
@@ -47,7 +48,7 @@ class TestRunEndpointRequest:
             # Missing: app_name
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "app_name" not in request
@@ -58,7 +59,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             # Missing: user_id
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "user_id" not in request
@@ -69,21 +70,21 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             # Missing: session_id
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "session_id" not in request
 
-    def test_run_request_agent_name_required(self):
-        """Spec requires agent_name field."""
+    def test_run_request_agent_id_required(self):
+        """Spec requires agent_id field."""
         request = {
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            # Missing: agent_name
+            # Missing: agent_id
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
-        assert "agent_name" not in request
+        assert "agent_id" not in request
 
     def test_run_request_new_message_required(self):
         """Spec requires new_message field."""
@@ -91,7 +92,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             # Missing: new_message
         }
         assert "new_message" not in request
@@ -102,7 +103,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {
                 # Missing: role
                 "parts": [{"text": "hi"}],
@@ -116,7 +117,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "oriane",
+            "agent_id": 1,
             "new_message": {
                 "role": "user",
                 # Missing: parts
@@ -134,7 +135,7 @@ class TestRunSSEEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_name": "theo",
+            "agent_id": 2,
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Quel est ton film préféré?"}],

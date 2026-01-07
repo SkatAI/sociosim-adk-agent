@@ -80,7 +80,7 @@ def _attach_agent_routes(adk_app: Any) -> None:
     from app.config.postgres import fetch_agent_summaries, get_postgres_config
 
     @fastapi_app.get("/agents")
-    def list_agents() -> list[dict[str, str]]:
+    def list_agents() -> list[dict[str, object]]:
         config = get_postgres_config()
         if not config:
             raise HTTPException(status_code=503, detail="Postgres is not configured.")

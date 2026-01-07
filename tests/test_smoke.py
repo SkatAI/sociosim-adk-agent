@@ -37,31 +37,30 @@ def test_runtime_configuration(runtime):
 
 
 def test_persona_switch_to_theo(runtime):
-    """Selecting Théo should swap the instruction to the Théo prompt."""
+    """Selecting Théo by agent_id should swap the instruction to the Théo prompt."""
 
     class DummyContext:
-        session_state = {"agent_name": "theo"}
+        session_state = {"agent_id": 2}
 
     instruction = runtime.adk_agent.instruction(DummyContext())
     assert "Prompt: Theo" in instruction
 
 
 def test_unknown_persona_falls_back_to_default(runtime):
-    """Unknown persona names should fall back to the default (Oriane) instead of erroring."""
+    """Unknown agent ids should raise a ValueError."""
 
     class DummyContext:
-        agent_name = "interview_agent"  # matches root agent name ADK may inject
+        agent_id = 999
 
-    instruction = runtime.adk_agent.instruction(DummyContext())
-    assert "Prompt: Oriane" in instruction
+    with pytest.raises(ValueError):
+        runtime.adk_agent.instruction(DummyContext())
 
 
 def test_agent_name_attr_skipped_in_favor_of_session_state(runtime):
-    """Root agent name on context should be ignored so session_state persona is used."""
+    """Root agent name on context should be ignored so session_state agent_id is used."""
 
     class DummyContext:
-        agent_name = "interview_agent"
-        session_state = {"agent_name": "theo"}
+        session_state = {"agent_id": 2}
 
     instruction = runtime.adk_agent.instruction(DummyContext())
     assert "Prompt: Theo" in instruction

@@ -43,7 +43,7 @@ adk-agent/
 
   * `POST /run` — returns all events after completion.
   * `POST /run_sse` — **streams** events (use this for chat).
-  * `GET /agents` — returns the available agent `agent_name` + `description` entries from Postgres for UI pickers.
+* `GET /agents` — returns the available agent `agent_id`, `agent_name`, and `description` entries from Postgres for UI pickers.
     Payload includes: `app_name`, `user_id`, `session_id`, and a `new_message` content object (role + parts). The response is a stream of **Event** objects you can re-stream to the browser. ([Google GitHub][6])
 * **BFF pattern:** Browser → Next API route → ADK `/run_sse` → re-stream chunks. Keep CORS simple (proxy through your origin) to avoid browser → ADK cross-origin headaches. ([Stack Overflow][7])
 
