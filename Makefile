@@ -44,7 +44,7 @@ test_live:
 	@echo "Running ALL tests including live validation (⚠️ WARNING: WILL INCUR COSTS IF SERVER IS RUNNING)"
 	@echo ""
 	@echo "Make sure the ADK server is NOT running unless you want to pay for API calls."
-	@echo "Server started with: ./scripts/dev.sh"
+	@echo "Server started with: make docker-up"
 	@echo ""
 	@read -p "Press Enter to continue (Ctrl+C to cancel)..." dummy
 	uv run pytest
@@ -69,12 +69,12 @@ test_manual_run:
 	@echo "Step 1: Creating session..."
 	@curl -X POST http://127.0.0.1:8000/apps/app/users/tester-1/sessions \
 		-H "Content-Type: application/json" \
-		-d '{"session_id": "session-123"}' 2>/dev/null | jq . || echo "Failed to create session. Is the server running on http://127.0.0.1:8000 ?"
+		-d '{"session_id": "session-123", "state": {"agent_id": "11111111-1111-1111-1111-111111111111"}}' 2>/dev/null | jq . || echo "Failed to create session. Is the server running on http://127.0.0.1:8000 ?"
 	@echo ""
 	@echo "Step 2: Sending message to /run endpoint..."
 	@curl -X POST http://127.0.0.1:8000/run \
 		-H "Content-Type: application/json" \
-		-d '{"app_name": "app", "user_id": "tester-1", "session_id": "session-123", "new_message": {"role": "user", "parts": [{"text": "Salut veut tu un café ? repond en une phrase. Ne dit pas Euh"}]}}' 2>/dev/null | jq . || echo "Failed to send message"
+		-d '{"app_name": "app", "user_id": "tester-1", "session_id": "session-123", "agent_id": "11111111-1111-1111-1111-111111111111", "new_message": {"role": "user", "parts": [{"text": "Salut veut tu un café ? repond en une phrase. Ne dit pas Euh"}]}}' 2>/dev/null | jq . || echo "Failed to send message"
 	@echo ""
 	@echo "Step 3: Deleting session..."
 	@curl -X DELETE http://127.0.0.1:8000/apps/app/users/tester-1/sessions/session-123 \

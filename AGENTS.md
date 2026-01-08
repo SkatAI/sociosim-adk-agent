@@ -2,9 +2,9 @@
 
 ## Project Structure & Module Organization
 
-- `app/` holds the ADK application code (`app.py`, agents, tools, config). Treat it as the root import when exposing the FastAPI server (`python scripts/run_api_server.py`).
+- `app/` holds the ADK application code (`app.py`, agents, tools, config). Treat it as the root import when exposing the FastAPI server.
 - `docs/` collects functional specs, task backlogs, and supporting design notes. Update these before changing behaviour.
-- `scripts/` contains helper automation (e.g., `dev.sh`) for running the service locally. Extend this directory instead of scattering ad-hoc scripts.
+- `scripts/` contains helper automation. Extend this directory instead of scattering ad-hoc scripts.
 - `tests/` is reserved for smoke and regression suites. Mirror the module layout from `app/` to keep imports predictable.
 
 ## Build, Test, and Development Commands
@@ -12,9 +12,8 @@
 - `uv python pin 3.11 && uv venv` ensures every contributor runs Python 3.11.13 in a local virtual environment.
 - `source .venv/bin/activate` (or `.\.venv\Scripts\activate` on Windows) activates the venv.
 - `uv pip install -e .` installs editable dependencies; prefer `uv pip sync` when a lockfile is added.
-- `cp .env.local.example .env.local` then populate `GOOGLE_API_KEY` before starting the server.
-- `./scripts/dev.sh` loads `.env.local` and launches `python scripts/run_api_server.py`.
-- `uv run pytest` executes the Python test suite once tests are in place.
+- `make docker-up` or `make docker-up-detached` starts the local service.
+- `make test` runs unit tests (live tests are skipped by default).
 
 ## Coding Style & Naming Conventions
 
@@ -41,6 +40,6 @@
 ## Multi-persona notes
 
 - Implemented: `app/agents/chat_agent.py` reads personas from Postgres (`public.agents` + latest published prompt in `public.agent_prompts`). Prompts are read lazily and cached.
-- BFF must include `agent_name` (`oriane` default, `theo`, or `jade`) when creating sessions and when calling `/run`/`/run_sse`. The value is stored in ADK session state; unknown names raise a client error upstream.
+- BFF must include `agent_id` (UUID) when creating sessions and when calling `/run`/`/run_sse`. The value is stored in ADK session state; unknown IDs raise a client error upstream.
 - ADK service remains stateless beyond in-memory session state. Database persistence and session bookkeeping stay in the BFF.
-- Tests/docs updated to reflect the required `agent_name` field. Run `uv run pytest` after changes. For manual verification, hit `/run` once per persona and confirm the voice matches the prompt.
+- Tests/docs updated to reflect the required `agent_id` field. Run `make test` after changes. For manual verification, hit `/run` once per persona and confirm the voice matches the prompt.
