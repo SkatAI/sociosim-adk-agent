@@ -24,7 +24,7 @@ class PersonaSpec:
     description: str
     prompt_path: Optional[Path]
     prompt_text: Optional[str] = None
-    agent_id: Optional[int] = None
+    agent_id: Optional[str] = None
     prompt_id: Optional[int] = None
 
     def load_prompt(self) -> str:
@@ -95,8 +95,8 @@ class ChatAgent:
         self.persona_registry = persona_registry or load_persona_registry()
         self.default_persona = default_persona
         self.name = name
-        self._persona_by_id: Dict[int, PersonaSpec] = {
-            persona.agent_id: persona
+        self._persona_by_id: Dict[str, PersonaSpec] = {
+            str(persona.agent_id): persona
             for persona in self.persona_registry.values()
             if persona.agent_id is not None
         }
@@ -132,21 +132,16 @@ class ChatAgent:
     # --------------------------------------------------------------------- #
     # Persona resolution helpers
     # --------------------------------------------------------------------- #
-    def _extract_agent_id(self, context: Any) -> Optional[int]:
+    def _extract_agent_id(self, context: Any) -> Optional[str]:
         """Best-effort extraction of agent_id from common ADK context shapes."""
         if not context:
             return None
 
-        def normalize(val: Any) -> Optional[int]:
+        def normalize(val: Any) -> Optional[str]:
             if isinstance(val, bool):
                 return None
-            if isinstance(val, int):
-                return val
-            if isinstance(val, str) and val.strip():
-                try:
-                    return int(val.strip())
-                except ValueError:
-                    return None
+            if isinstance(val, (int, str)) and str(val).strip():
+                return str(val).strip()
             return None
 
         direct = normalize(getattr(context, "agent_id", None))
@@ -214,7 +209,7 @@ class ChatAgent:
 
         return persona.load_prompt()
 
-    def _load_persona_from_database_by_id(self, agent_id: int) -> Optional[PersonaSpec]:
+    def _load_persona_from_database_by_id(self, agent_id: str) -> Optional[PersonaSpec]:
         """Reload a persona by id from Postgres to pick up the latest prompt."""
         from app.config.postgres import fetch_agent_record_by_id, get_postgres_config
 
@@ -246,7 +241,7 @@ class ChatAgent:
         )
         self.persona_registry[persona.key] = persona
         if persona.agent_id is not None:
-            self._persona_by_id[persona.agent_id] = persona
+            self._persona_by_id[str(persona.agent_id)] = persona
         return persona
 
 

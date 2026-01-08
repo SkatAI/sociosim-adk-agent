@@ -40,7 +40,7 @@ def test_persona_switch_to_theo(runtime):
     """Selecting Théo by agent_id should swap the instruction to the Théo prompt."""
 
     class DummyContext:
-        session_state = {"agent_id": 2}
+        session_state = {"agent_id": "22222222-2222-2222-2222-222222222222"}
 
     instruction = runtime.adk_agent.instruction(DummyContext())
     assert "Prompt: Theo" in instruction
@@ -50,7 +50,7 @@ def test_unknown_persona_falls_back_to_default(runtime):
     """Unknown agent ids should raise a ValueError."""
 
     class DummyContext:
-        agent_id = 999
+        agent_id = "99999999-9999-9999-9999-999999999999"
 
     with pytest.raises(ValueError):
         runtime.adk_agent.instruction(DummyContext())
@@ -60,7 +60,7 @@ def test_agent_name_attr_skipped_in_favor_of_session_state(runtime):
     """Root agent name on context should be ignored so session_state agent_id is used."""
 
     class DummyContext:
-        session_state = {"agent_id": 2}
+        session_state = {"agent_id": "22222222-2222-2222-2222-222222222222"}
 
     instruction = runtime.adk_agent.instruction(DummyContext())
     assert "Prompt: Theo" in instruction

@@ -21,7 +21,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Bonjour Oriane..."}],
@@ -32,8 +32,8 @@ class TestRunEndpointRequest:
         assert request["app_name"] == "app"
         assert "user_id" in request
         assert "session_id" in request
-        assert isinstance(request["agent_id"], int)
-        assert request["agent_id"] > 0
+        assert isinstance(request["agent_id"], str)
+        assert len(request["agent_id"]) > 0
         assert "new_message" in request
 
         # Spec requires new_message to have role and parts
@@ -48,7 +48,7 @@ class TestRunEndpointRequest:
             # Missing: app_name
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "app_name" not in request
@@ -59,7 +59,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             # Missing: user_id
             "session_id": "session-123",
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "user_id" not in request
@@ -70,7 +70,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             # Missing: session_id
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "new_message": {"role": "user", "parts": [{"text": "hi"}]},
         }
         assert "session_id" not in request
@@ -92,7 +92,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             # Missing: new_message
         }
         assert "new_message" not in request
@@ -103,7 +103,7 @@ class TestRunEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "new_message": {
                 # Missing: role
                 "parts": [{"text": "hi"}],
@@ -135,7 +135,7 @@ class TestRunSSEEndpointRequest:
             "app_name": "app",
             "user_id": "tester-1",
             "session_id": "session-123",
-            "agent_id": 2,
+            "agent_id": "22222222-2222-2222-2222-222222222222",
             "new_message": {
                 "role": "user",
                 "parts": [{"text": "Quel est ton film préféré?"}],

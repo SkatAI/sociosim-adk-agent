@@ -109,19 +109,13 @@ def _resolve_persona_metadata(agent_id: str | None) -> dict[str, str]:
     except Exception:
         return {}
 
-    resolved_id = None
-    if agent_id is not None and str(agent_id).strip():
-        try:
-            resolved_id = int(str(agent_id).strip())
-        except ValueError:
-            resolved_id = None
-    if resolved_id is None:
+    resolved_id = str(agent_id).strip() if agent_id is not None else ""
+    if not resolved_id:
         return {}
 
     config = get_postgres_config()
     if config:
-        if resolved_id is not None:
-            record = fetch_agent_record_by_id(config, resolved_id)
+        record = fetch_agent_record_by_id(config, resolved_id)
         if record:
             return {
                 "agent_id": str(record.get("agent_id") or ""),

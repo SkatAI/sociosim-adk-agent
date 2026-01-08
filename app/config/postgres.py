@@ -65,7 +65,7 @@ def fetch_agent_records(config: PostgresConfig) -> list[dict]:
         "from public.agents as a "
         "join public.agent_prompts as p on a.id = p.agent_id "
         "where p.published = true "
-        "order by a.id, p.version desc"
+        "order by a.id, p.last_edited desc"
     )
 
     with psycopg.connect(config.dsn, row_factory=dict_row) as conn:
@@ -74,17 +74,17 @@ def fetch_agent_records(config: PostgresConfig) -> list[dict]:
             return list(cursor.fetchall())
 
 
-def fetch_agent_record_by_id(config: PostgresConfig, agent_id: int) -> Optional[dict]:
+def fetch_agent_record_by_id(config: PostgresConfig, agent_id: str) -> Optional[dict]:
     """Return a single agent record with the latest published prompt by id."""
     query = (
         "select a.id as agent_id, a.agent_name, a.description, "
-        "p.id as prompt_id, p.version, p.last_edited, "
-        "p.edited_by, p.published, p.last_edited, p.system_prompt "
+        "p.id as prompt_id, p.last_edited, "
+        "p.edited_by, p.published, p.system_prompt "
         "from public.agents as a "
         "join public.agent_prompts as p on a.id = p.agent_id "
         "where a.id = %s "
         "and p.published = true "
-        "order by p.version desc "
+        "order by p.last_edited desc "
         "limit 1"
     )
 

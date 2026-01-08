@@ -91,7 +91,7 @@ def _patch_hot_reload(monkeypatch: pytest.MonkeyPatch, prompt_texts: list[str]) 
         except StopIteration:
             prompt_text = prompt_texts[-1]
         return {
-            "agent_id": 1,
+            "agent_id": "11111111-1111-1111-1111-111111111111",
             "agent_name": agent_name,
             "description": "Test persona",
             "prompt_id": 100,
@@ -128,7 +128,10 @@ def test_run_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
     session_id = "hot-reload-run"
     session_resp = client.post(
         "/apps/app/users/tester-1/sessions",
-        json={"session_id": session_id, "state": {"agent_id": 1}},
+        json={
+            "session_id": session_id,
+            "state": {"agent_id": "11111111-1111-1111-1111-111111111111"},
+        },
     )
     assert session_resp.status_code in [200, 409]
 
@@ -136,7 +139,7 @@ def test_run_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
         "app_name": "app",
         "user_id": "tester-1",
         "session_id": session_id,
-        "agent_id": 1,
+        "agent_id": "11111111-1111-1111-1111-111111111111",
         "new_message": {"role": "user", "parts": [{"text": "ping"}]},
     }
 
@@ -165,7 +168,10 @@ def test_run_sse_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
     session_id = "hot-reload-sse"
     session_resp = client.post(
         "/apps/app/users/tester-1/sessions",
-        json={"session_id": session_id, "state": {"agent_id": 1}},
+        json={
+            "session_id": session_id,
+            "state": {"agent_id": "11111111-1111-1111-1111-111111111111"},
+        },
     )
     assert session_resp.status_code in [200, 409]
 
@@ -173,7 +179,7 @@ def test_run_sse_prompt_hot_reload(monkeypatch: pytest.MonkeyPatch, app_config):
         "app_name": "app",
         "user_id": "tester-1",
         "session_id": session_id,
-        "agent_id": 1,
+        "agent_id": "11111111-1111-1111-1111-111111111111",
         "new_message": {"role": "user", "parts": [{"text": "ping"}]},
     }
 
