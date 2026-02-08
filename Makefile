@@ -47,7 +47,7 @@ test_live:
 	@echo "Server started with: make docker-up"
 	@echo ""
 	@read -p "Press Enter to continue (Ctrl+C to cancel)..." dummy
-	uv run pytest
+	REQUIRE_LIVE_TESTS=true SKIP_LIVE_TESTS=false uv run pytest
 
 check: lint test
 	@echo "All checks passed!"

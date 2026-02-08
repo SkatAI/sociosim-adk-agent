@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import os
+import secrets
 
 from fastapi import HTTPException, Request
+from fastapi.responses import JSONResponse
 from google.adk.cli.fast_api import get_fast_api_app
 
 from app.config.cors import get_cors_config
@@ -36,9 +38,15 @@ def create_api_app():
         host=host,
         port=port,
     )
+    shared_secret = os.getenv("BFF_SHARED_SECRET", "").strip()
 
     @app.middleware("http")
     async def log_requests(request: Request, call_next):
+        if shared_secret and _requires_auth(request.url.path):
+            provided_secret = request.headers.get("X-BFF-Secret", "")
+            if not secrets.compare_digest(provided_secret, shared_secret):
+                return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
+
         payload_info = None
         if request.method == "POST" and request.url.path in {"/run", "/run_sse"}:
             body = await request.body()
@@ -101,6 +109,14 @@ def _summarize_run_payload(body: bytes) -> dict[str, str]:
         "user_id": str(data.get("user_id") or ""),
         "message": message,
     }
+
+
+def _requires_auth(path: str) -> bool:
+    if path == "/list-apps" or path == "/openapi.json":
+        return False
+    if path.startswith("/docs") or path.startswith("/redoc"):
+        return False
+    return True
 
 
 def _resolve_persona_metadata(agent_id: str | None) -> dict[str, str]:

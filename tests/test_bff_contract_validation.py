@@ -18,6 +18,7 @@ from app.config.postgres import get_postgres_config
 
 # Configuration - Update if server runs on different host/port
 API_BASE_URL = os.getenv("ADK_API_URL", "http://127.0.0.1:8000")
+REQUIRE_LIVE_TESTS = os.getenv("REQUIRE_LIVE_TESTS", "false").lower() == "true"
 SKIP_IF_SERVER_DOWN = pytest.mark.skipif(
     os.getenv("SKIP_LIVE_TESTS", "false").lower() == "true",
     reason="Live server tests disabled. Run with: ./scripts/dev.sh",
@@ -31,6 +32,13 @@ def check_server_alive() -> bool:
         return resp.status_code in [200, 404, 500]  # Any response means server is up
     except (requests.ConnectionError, requests.Timeout):
         return False
+
+
+def fail_or_skip_live(reason: str) -> None:
+    """Fail in strict live mode; otherwise skip."""
+    if REQUIRE_LIVE_TESTS:
+        pytest.fail(reason)
+    pytest.skip(reason)
 
 
 def get_default_agent_id() -> int | None:
@@ -64,7 +72,7 @@ class TestBFFContractValidation:
     def check_server(self):
         """Skip all tests if server is not running."""
         if not check_server_alive():
-            pytest.skip("ADK server not running. Start with: ./scripts/dev.sh")
+            fail_or_skip_live("ADK server not running. Start with: ./scripts/dev.sh")
 
     def test_run_endpoint_exists(self):
         """Validate POST /run endpoint exists per bff-contract.md."""
@@ -256,11 +264,19 @@ class TestBFFContractValidation:
             timeout=5,
         )
 
+        # Note: ADK server returns 500 (unhandled exception) for missing parts
+        # rather than 400/422. Still rejects the invalid request.
+        assert resp.status_code in [
+            400,
+            422,
+            500,
+        ], f"Should reject missing parts, got {resp.status_code}"
+
     def test_prompt_hot_reload_live(self):
         """Validate prompt hot-reload against a live DB + server."""
         config = get_postgres_config()
         if not config:
-            pytest.skip("Postgres is not configured for live tests.")
+            fail_or_skip_live("Postgres is not configured for live tests.")
 
         agent_name = os.getenv("HOT_RELOAD_AGENT_NAME", "oriane")
         prompt_token_1 = f"HOT_RELOAD_TOKEN_V1_{os.getpid()}"
@@ -286,7 +302,7 @@ class TestBFFContractValidation:
                 )
                 row = cursor.fetchone()
                 if not row:
-                    pytest.skip(f"Agent '{agent_name}' not found in Postgres.")
+                    fail_or_skip_live(f"Agent '{agent_name}' not found in Postgres.")
                 agent_id = row[0]
 
                 cursor.execute(
@@ -365,14 +381,6 @@ class TestBFFContractValidation:
                         )
                         conn.commit()
 
-        # Note: ADK server returns 500 (unhandled exception) for missing parts
-        # rather than 400/422. Still rejects the invalid request.
-        assert resp.status_code in [
-            400,
-            422,
-            500,
-        ], f"Should reject missing parts, got {resp.status_code}"
-
     def test_endpoint_paths_match_spec(self):
         """Validate endpoint paths match documented spec."""
         # These are the documented endpoints from bff-contract.md
@@ -390,15 +398,16 @@ class TestBFFContractValidation:
             print(f"  ✓ {path}")
 
 
-@pytest.mark.skipif(
-    not check_server_alive(),
-    reason="Live server required",
-)
 class TestUndocumentedEndpoints:
     """Document additional ADK endpoints NOT in bff-contract.md.
 
     These are provided by ADK but not required by the BFF spec.
     """
+
+    @pytest.fixture(autouse=True)
+    def check_server(self):
+        if not check_server_alive():
+            fail_or_skip_live("ADK server not running. Start with: ./scripts/dev.sh")
 
     def test_get_session_list_exists(self):
         """Note: GET /apps/{app}/users/{user}/sessions exists (not in spec)."""
